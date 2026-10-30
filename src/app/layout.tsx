@@ -29,6 +29,8 @@ const mono = localFont({
 export const metadata: Metadata = {
   title: 'Sangam',
   description: 'Coordinate big events and group projects: who owns what, what is stuck, and what to do next.',
+  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Sangam', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {

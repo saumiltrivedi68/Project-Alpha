@@ -9,6 +9,7 @@ export interface SpaceRow {
   tree_visibility: string;
   members_can_self_create: boolean;
   invite_code: string;
+  timezone?: string | null;
 }
 export interface MemberRow {
   id: string;
@@ -128,6 +129,7 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
     treeVisibility: oneOf(VISIBILITIES, rows.space.tree_visibility, 'heads'),
     membersCanSelfCreate: rows.space.members_can_self_create,
     inviteCode: rows.space.invite_code,
+    timezone: rows.space.timezone || 'Asia/Kolkata',
   };
 
   const nodes: TreeNode[] = rows.nodes.map((n) => ({

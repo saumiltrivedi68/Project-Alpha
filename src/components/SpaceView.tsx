@@ -23,6 +23,8 @@ import { Outline } from './Outline';
 import { Shape } from './StatusMark';
 import { ChatView } from './chat/ChatView';
 import { useChat } from './chat/useChat';
+import { AlertsDialog } from './alerts/AlertsDialog';
+import { useAlerts } from './alerts/useAlerts';
 import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
 
@@ -57,6 +59,7 @@ function initials(name: string): string {
 export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const { snapshot, editor, viewAs } = useSpaceEditor(loaded);
   const chat = useChat(snapshot, editor);
+  const alerts = useAlerts(snapshot);
   const { space, me, members, today } = snapshot;
   const [dialog, setDialog] = useState<DialogState>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -106,7 +109,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
 
   const [selectedId, setSelectedId] = useState<string | null>(() => attention[0]?.task.nodeId ?? roots[0]?.id ?? null);
   const selected = nodes.find((n) => n.id === selectedId) ?? nodes.find((n) => n.id === roots[0]?.id) ?? null;
-  const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast, chat }), [snapshot, nodes, editor, chat]);
+  const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast, chat, alerts }), [snapshot, nodes, editor, chat, alerts]);
   const chatUnread = useMemo(
     () => (chat.state ? groupsFor(snapshot.me, snapshot.members, chat.state.groups).reduce((n, g) => n + unreadCount(chat.state!, g.id, snapshot.me.id), 0) : 0),
     [chat.state, snapshot.me, snapshot.members],
@@ -163,6 +166,22 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
               <span className="value">{countdown.replace('T-', 'T−')}</span>
             </div>
           )}
+          <div className="cell bell">
+            <button
+              type="button"
+              className="iconButton"
+              onClick={() => setDialog({ kind: 'alerts' })}
+              aria-label={alerts.unread ? `Alerts, ${alerts.unread} unread` : 'Alerts'}
+              title="Alerts"
+            >
+              <Icon name="bell" size={22} />
+              {alerts.unread > 0 && (
+                <span className="bellCount" aria-hidden="true">
+                  {alerts.unread > 99 ? '99+' : alerts.unread}
+                </span>
+              )}
+            </button>
+          </div>
           {hasTeams && (
             <div className="cell wideOnly">
               <span className="label">
@@ -354,6 +373,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     {dialog?.kind === 'task' && <TaskDialog taskId={dialog.taskId} onClose={close} />}
     {dialog?.kind === 'settings' && <SettingsDialog onClose={close} />}
     {dialog?.kind === 'people' && <PeopleDialog onClose={close} />}
+    {dialog?.kind === 'alerts' && <AlertsDialog onClose={close} />}
     <p className={toast ? 'toast' : 'sr-only'} role="status">
       {toast && <Icon name="check" size={18} />}
       {toast}

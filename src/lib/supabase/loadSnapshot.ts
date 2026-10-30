@@ -16,7 +16,7 @@ export async function loadSnapshot(
   const [space, members, nodes, tasks, deps, checklist, attachments] = await Promise.all([
     supabase
       .from('spaces')
-      .select('id, name, event_date, tree_visibility, members_can_self_create, invite_code')
+      .select('id, name, event_date, tree_visibility, members_can_self_create, invite_code, timezone')
       .eq('id', spaceId)
       .maybeSingle(),
     supabase.from('members').select('id, space_id, user_id, role, parent_member_id, node_id').eq('space_id', spaceId),

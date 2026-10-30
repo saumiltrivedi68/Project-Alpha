@@ -9,6 +9,7 @@ import type { SpaceSnapshot } from '@/lib/snapshot';
 import { createClient } from '@/lib/supabase/client';
 import { parseAttachment, safeFileName } from '@/lib/validate';
 import type { TreeNode } from '@/lib/types';
+import type { AlertsApi } from '../alerts/useAlerts';
 import type { ChatApi } from '../chat/useChat';
 
 /** Which form is open. */
@@ -19,6 +20,7 @@ export type DialogState =
   | { kind: 'task'; taskId: string }
   | { kind: 'settings' }
   | { kind: 'people' }
+  | { kind: 'alerts' }
   | null;
 
 export interface EditContextValue {
@@ -31,6 +33,7 @@ export interface EditContextValue {
   /** A short "saved" message. */
   notify: (message: string) => void;
   chat: ChatApi;
+  alerts: AlertsApi;
 }
 
 const Ctx = createContext<EditContextValue | null>(null);

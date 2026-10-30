@@ -31,6 +31,7 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     treeVisibility: 'heads',
     membersCanSelfCreate: true,
     inviteCode: 'demo',
+    timezone: 'Asia/Kolkata',
   };
 
   const member = (

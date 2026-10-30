@@ -2309,3 +2309,176 @@ input[type='date'] {
     min-width: var(--tap);
   }
 }
+
+/* ---------- alerts ---------- */
+.cell.bell {
+  padding: 0 var(--s1);
+  align-items: center;
+}
+.cell.bell .iconButton {
+  position: relative;
+}
+.bellCount {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 11px/16px var(--mono);
+  text-align: center;
+}
+.alertsSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.alertsSection + .alertsSection {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.alertsSection .hint {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.alertList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.alertList li + li {
+  border-top: 1px solid var(--line);
+}
+.alertList button {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: start;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px var(--s3);
+  text-align: left;
+  color: var(--text);
+}
+.alertList button:hover {
+  background: var(--raised);
+}
+.alertList li.unread button {
+  background: var(--accent-tint);
+}
+.alertList li.read .alertText b {
+  font-weight: 500;
+  color: var(--muted);
+}
+.alertText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.alertText span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.alertMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.newTag {
+  font: 600 11px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.alertKind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.alertKind i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+}
+.alertKind.overdue,
+.alertKind.due_soon {
+  color: var(--risk);
+}
+.alertKind.overdue i {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.alertKind.due_soon i {
+  background: none;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.alertKind.escalated,
+.alertKind.blocked {
+  color: var(--blocked);
+}
+.alertKind.escalated i {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.alertKind.mention {
+  color: var(--accent);
+}
+.alertKind.mention i {
+  border-radius: 50%;
+}
+.alertKind.summary i {
+  height: 2px;
+}
+.pushRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding-left: 30px;
+}
+.pushRow .hint {
+  flex: 1 1 240px;
+  margin: 0;
+}
+@media (max-width: 1023px) {
+  .cell.bell {
+    border-right: 0;
+    padding-right: var(--s2);
+  }
+  .alertList {
+    max-height: none;
+  }
+  .alertList button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'kind meta' 'text text';
+    row-gap: 4px;
+  }
+  .alertKind {
+    grid-area: kind;
+  }
+  .alertText {
+    grid-area: text;
+  }
+  .alertMeta {
+    grid-area: meta;
+    flex-direction: row;
+    align-items: center;
+  }
+  .pushRow {
+    padding-left: 0;
+  }
+}

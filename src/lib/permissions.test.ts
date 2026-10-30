@@ -34,6 +34,7 @@ const space = (over: Partial<Space> = {}): Space => ({
   treeVisibility: 'heads',
   membersCanSelfCreate: true,
   inviteCode: 'abc',
+  timezone: 'Asia/Kolkata',
   ...over,
 });
 

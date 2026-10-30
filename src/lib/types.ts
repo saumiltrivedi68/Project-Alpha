@@ -11,6 +11,8 @@ export interface Space {
   treeVisibility: TreeVisibility;
   membersCanSelfCreate: boolean;
   inviteCode: string;
+  /** Quiet hours and the morning summary follow this zone, e.g. Asia/Kolkata. */
+  timezone: string;
 }
 
 export interface Member {

@@ -2,7 +2,9 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 6, alerts and escalation.
+Next: Phase 7, the imbalance view.
+
+To run it with real people, follow `docs/SETUP.md`.
 
 ## Phase 0: visual directions (done)
 
@@ -54,6 +56,26 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - Tests: 201 pass. Browser scripts: chat 31 checks (laptop and phone), Phase 4 32, Phase 3 20, all passing, no console errors.
 - Fixed while testing: a linked task's title was shown in the demo to people who may not read that task; cards now show only tasks the viewer may read.
 
+## Phase 6: alerts and escalation (done, 30 October 2026)
+
+- Every hour, the database (`generate_alerts`, run by pg_cron) writes alerts, at most once each:
+  - due tomorrow → the owner;
+  - overdue → the owner;
+  - overdue 2 days and untouched → the owner's boss;
+  - 4 days → the coordinators;
+  - blocked and untouched 2 days → the boss, 4 days → the coordinators;
+  - from 7 am in the space's time zone, a one-line summary for each coordinator, head and sub-head.
+- Being @mentioned in a chat writes an alert at once.
+- In-app: a bell in the status strip with an unread count, and an Alerts dialog. It lists alerts by kind (shape and word), opens the task when you tap one, and has mark read and mark all read. It updates live through Realtime.
+- Push to phones and laptops through a service worker (`public/sw.js`), with the standard Web Push keys (VAPID). The app can be installed (manifest and icons) because iPhones only allow push from a home-screen app; the dialog says so.
+- Email, one digest per person per run, through Resend or Brevo's free tier (chosen by `EMAIL_PROVIDER`).
+- Delivery: after writing alerts, Supabase calls `/api/alerts/deliver` with a shared secret. That route groups each person's alerts, waits during their quiet hours (default 22:00 to 07:00, set per person), sends, records what was sent, and forgets devices the push service says are gone.
+- **WhatsApp alerts are not built.** They need a paid WhatsApp Business account and Meta's approval; the app says so.
+- `supabase/migrations/0005_alerts.sql`: notifications, alert settings, push devices, each readable and changeable only by its owner; alerts can only be marked read, nothing else about them can change; the delivery functions run only with the server key. 11 rules broken on purpose, 11 caught.
+- `docs/SETUP.md`: every account to create, what to put where, and checks to run once deployed.
+- Tests: 229 pass. Browser checks: alerts 33 of 33 on laptop, phone and light theme, with no push key set (then no service worker is installed, and the dialog says push is not set up). A second build with a throwaway push key passed 4 of 4: the worker registers, the dialog offers "Turn on for this device", and the demo explains that push needs a real space. A browser that blocks notifications is told how to allow them. The Phase 3, 4 and 5 scripts pass again (20, 32, 31).
+- Fixed while testing: alert times showed in the browser's time zone; they now show in the space's.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
@@ -65,5 +87,6 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - Group chat against real Supabase: Realtime delivery, read markers, chat file uploads. The rules are tested in PGlite; the browser code has never talked to Supabase.
 - Google sign-in end to end.
 - The spaces list, join page and a real space were not seen in a browser: without Supabase they redirect to sign-in. The space view's empty state and invite box were checked through a temporary preview page.
-- Phone push, email delivery (not built yet).
+- Alerts against real services: pg_cron and pg_net on Supabase calling the app, real push delivery through Google, Mozilla or Apple push servers, and email through Resend or Brevo. The request formats were copied from each provider's own SDK source; the delivery planning, quiet hours and the route's secret check have unit tests; nothing has been sent for real.
+- Push on an actual iPhone (home-screen app) and Android phone.
 - Antaragni team names come from public listings found by search; antaragni.in could not be reached from this workspace to confirm them.
