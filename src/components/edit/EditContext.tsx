@@ -6,6 +6,7 @@ import * as A from '@/app/spaces/edit-actions';
 import * as E from '@/lib/edits';
 import * as R from '@/lib/requests';
 import { applyTemplate, TEMPLATES, type TemplateKey } from '@/lib/templates';
+import * as D from '@/lib/eventDay';
 import type { Applied, EditOutcome, Editor } from '@/lib/edits';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { createClient } from '@/lib/supabase/client';
@@ -24,6 +25,7 @@ export type DialogState =
   | { kind: 'people' }
   | { kind: 'alerts' }
   | { kind: 'search' }
+  | { kind: 'runItem'; id: string | null }
   | null;
 
 export interface EditContextValue {
@@ -120,6 +122,17 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
         decideRequest: (id, approve, note, newOwnerId) => local((s) => R.decideRequest(s, id, approve, note, newOwnerId)),
         withdrawRequest: (id) => local((s) => R.withdrawRequest(s, id)),
         applyTemplate: async (key) => (key in TEMPLATES ? local((s) => applyTemplate(s, key as TemplateKey)) : { ok: false, error: 'That template was not recognised.' }),
+        addRunItem: async (raw) => {
+          const input = D.parseRunInput(raw, demoRef.current.space.timezone);
+          return input.ok ? local((s) => D.addRunItem(s, input.value)) : input;
+        },
+        updateRunItem: async (id, raw) => {
+          const input = D.parseRunInput(raw, demoRef.current.space.timezone);
+          return input.ok ? local((s) => D.updateRunItem(s, id, input.value)) : input;
+        },
+        deleteRunItem: (id) => local((s) => D.deleteRunItem(s, id)),
+        setRunStatus: (id, status, note) => local((s) => D.setRunStatus(s, id, status, note)),
+        setMyPhone: (phone) => local((s) => D.setMyPhone(s, phone)),
       };
     }
     return {
@@ -160,6 +173,11 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
       decideRequest: (id, approve, note, newOwnerId) => real(() => A.decideRequestAction(spaceId, id, approve, note, newOwnerId)),
       withdrawRequest: (id) => real(() => A.withdrawRequestAction(spaceId, id)),
       applyTemplate: (key) => real(() => A.applyTemplateAction(spaceId, key)),
+      addRunItem: (raw) => real(() => A.addRunItemAction(spaceId, raw)),
+      updateRunItem: (id, raw) => real(() => A.updateRunItemAction(spaceId, id, raw)),
+      deleteRunItem: (id) => real(() => A.deleteRunItemAction(spaceId, id)),
+      setRunStatus: (id, status, note) => real(() => A.setRunStatusAction(spaceId, id, status, note)),
+      setMyPhone: (phone) => real(() => A.setMyPhoneAction(spaceId, phone)),
       attachmentUrl: async (a) => {
         const { data } = await createClient().storage.from('attachments').createSignedUrl(a.path, 300);
         return data?.signedUrl ?? null;

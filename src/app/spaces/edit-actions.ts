@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { friendlyError, NOT_ALLOWED } from '@/lib/dbErrors';
 import { parseRequestInput, REQUEST_NOTE_LIMIT } from '@/lib/requests';
 import { TEMPLATES, type TemplateKey } from '@/lib/templates';
+import { parsePhone, parseRunInput, RUN_LIMITS } from '@/lib/eventDay';
+import type { RunStatus } from '@/lib/types';
 import type { EditOutcome } from '@/lib/edits';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseEnv } from '@/lib/supabase/env';
@@ -423,6 +425,72 @@ export async function applyTemplateAction(spaceId: string, key: string): Promise
       return { ok: false, error: 'The teams were added, but not all of their sub-teams. Add the rest by hand.' };
     }
   }
+  revalidatePath(`/spaces/${spaceId}`);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- event day
+
+async function spaceZone(supabase: Supabase, spaceId: string): Promise<string> {
+  const { data } = await supabase.from('spaces').select('timezone').eq('id', spaceId).maybeSingle();
+  return (data?.timezone as string | undefined) || 'Asia/Kolkata';
+}
+
+const runRow = (spaceId: string, v: ReturnType<typeof parseRunInput> & { ok: true }) => ({
+  space_id: spaceId,
+  title: v.value.title,
+  place: v.value.place,
+  node_id: v.value.nodeId,
+  owner_member_id: v.value.ownerMemberId,
+  starts_at: v.value.startsAt,
+  ends_at: v.value.endsAt,
+  note: v.value.note,
+});
+
+export async function addRunItemAction(spaceId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseRunInput(raw, await spaceZone(s.supabase, spaceId));
+  if (!input.ok) return invalid(input);
+  if (!ids(input.value.nodeId, input.value.ownerMemberId)) return BAD_REQUEST;
+  return done(spaceId, await s.supabase.from('run_of_show').insert(runRow(spaceId, input)).select('id'));
+}
+
+export async function updateRunItemAction(spaceId: string, id: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseRunInput(raw, await spaceZone(s.supabase, spaceId));
+  if (!input.ok) return invalid(input);
+  if (!ids(id, input.value.nodeId, input.value.ownerMemberId)) return BAD_REQUEST;
+  const { space_id: _space, ...changes } = runRow(spaceId, input);
+  return done(spaceId, await s.supabase.from('run_of_show').update(changes).eq('id', id).select('id'));
+}
+
+export async function deleteRunItemAction(spaceId: string, id: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(id)) return BAD_REQUEST;
+  return done(spaceId, await s.supabase.from('run_of_show').delete().eq('id', id).select('id'));
+}
+
+const RUN_STATUSES: RunStatus[] = ['upcoming', 'live', 'done', 'delayed', 'cancelled'];
+
+export async function setRunStatusAction(spaceId: string, id: string, status: RunStatus, note: string | null): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(id) || !RUN_STATUSES.includes(status)) return BAD_REQUEST;
+  const trimmed = typeof note === 'string' ? note.trim() || null : null;
+  if (trimmed && trimmed.length > RUN_LIMITS.note) return { ok: false, error: `Keep the note under ${RUN_LIMITS.note} characters.` };
+  return done(spaceId, await s.supabase.from('run_of_show').update({ status, note: trimmed }).eq('id', id).select('id'));
+}
+
+export async function setMyPhoneAction(spaceId: string, phone: string | null): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const parsed = parsePhone(typeof phone === 'string' ? phone : '');
+  if (!parsed.ok) return invalid(parsed);
+  const { error } = await s.supabase.rpc('set_my_phone', { p_space: spaceId, p_phone: parsed.value ?? '' });
+  if (error) return { ok: false, error: friendlyError(error.message) };
   revalidatePath(`/spaces/${spaceId}`);
   return { ok: true };
 }

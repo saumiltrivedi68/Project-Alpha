@@ -7,6 +7,8 @@ import type {
   RequestKind,
   RequestStatus,
   Role,
+  RunItem,
+  RunStatus,
   Space,
   Task,
   TaskRequest,
@@ -33,6 +35,19 @@ export interface MemberRow {
   role: string;
   parent_member_id: string | null;
   node_id: string | null;
+  phone?: string | null;
+}
+export interface RunRow {
+  id: string;
+  space_id: string;
+  node_id: string | null;
+  owner_member_id: string | null;
+  title: string;
+  place: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  status: string;
+  note: string | null;
 }
 export interface ProfileRow {
   id: string;
@@ -114,12 +129,14 @@ export interface SpaceRows {
   checklist?: ChecklistRow[];
   attachments?: AttachmentRow[];
   requests?: RequestRow[];
+  runOfShow?: RunRow[];
 }
 
 const ROLES: readonly Role[] = ['coordinator', 'head', 'sub_head', 'member'];
 const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'done', 'blocked'];
 const SIZES: readonly TaskSize[] = ['S', 'M', 'L'];
 const VISIBILITIES: readonly TreeVisibility[] = ['heads', 'team'];
+const RUN_STATUSES: readonly RunStatus[] = ['upcoming', 'live', 'done', 'delayed', 'cancelled'];
 const KINDS: readonly RequestKind[] = ['extension', 'help', 'handover'];
 const REQUEST_STATUSES: readonly RequestStatus[] = ['pending', 'approved', 'declined', 'withdrawn'];
 
@@ -149,6 +166,7 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
     name: names.get(m.user_id) || UNNAMED,
     role: oneOf(ROLES, m.role, 'member'),
     parentMemberId: m.parent_member_id,
+    phone: m.phone ?? null,
     nodeId: m.node_id,
   }));
 
@@ -240,5 +258,18 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
       createdAt: r.created_at,
     }));
 
-  return { space, me, members, nodes, tasks, deps, checklist, attachments, requests, today, demo: false };
+  const runOfShow: RunItem[] = (rows.runOfShow ?? []).map((r) => ({
+    id: r.id,
+    spaceId: r.space_id,
+    nodeId: r.node_id,
+    ownerMemberId: r.owner_member_id,
+    title: r.title,
+    place: r.place,
+    startsAt: r.starts_at,
+    endsAt: r.ends_at,
+    status: oneOf(RUN_STATUSES, r.status, 'upcoming'),
+    note: r.note,
+  }));
+
+  return { space, me, members, nodes, tasks, deps, checklist, attachments, requests, runOfShow, today, demo: false };
 }

@@ -25,6 +25,8 @@ export interface Member {
   parentMemberId: string | null;
   /** The team or sub-team this member belongs to. */
   nodeId: string | null;
+  /** Shared by the person themselves for the event-day contact sheet. */
+  phone?: string | null;
 }
 
 /** A team or sub-team. Top-level nodes (parentId null) hang off the event. */
@@ -52,6 +54,22 @@ export interface Task {
   /** On the open board, waiting for someone to claim it. */
   openToClaim: boolean;
   doneAt: string | null;
+}
+
+export type RunStatus = 'upcoming' | 'live' | 'done' | 'delayed' | 'cancelled';
+
+/** One item in the event's run of show. */
+export interface RunItem {
+  id: string;
+  spaceId: string;
+  nodeId: string | null;
+  ownerMemberId: string | null;
+  title: string;
+  place: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  status: RunStatus;
+  note: string | null;
 }
 
 export type RequestKind = 'extension' | 'help' | 'handover';

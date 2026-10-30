@@ -15,7 +15,7 @@ import {
   visibleNodeIds,
 } from './permissions';
 import type { SpaceSnapshot } from './snapshot';
-import type { Attachment, Task } from './types';
+import type { Attachment, RunStatus, Task } from './types';
 import { NOT_ALLOWED } from './dbErrors';
 import type {
   AttachmentInput,
@@ -65,6 +65,12 @@ export interface Editor {
   withdrawRequest(id: string): Promise<EditOutcome>;
   /** Fills an empty space with a ready-made tree. Coordinator only. */
   applyTemplate(key: string): Promise<EditOutcome>;
+  addRunItem(input: unknown): Promise<EditOutcome>;
+  updateRunItem(id: string, input: unknown): Promise<EditOutcome>;
+  deleteRunItem(id: string): Promise<EditOutcome>;
+  setRunStatus(id: string, status: RunStatus, note: string | null): Promise<EditOutcome>;
+  /** Shares (or clears, with null) the signed-in person's number on the contact sheet. */
+  setMyPhone(phone: string | null): Promise<EditOutcome>;
 }
 
 export { NOT_ALLOWED } from './dbErrors';

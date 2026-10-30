@@ -26,6 +26,8 @@ const OWN_MESSAGES = [
   'only someone above the person who asked can answer',
   'the task has changed since this request was sent',
   'request not found',
+  'you can only change the status and note of an item you run',
+  'only you can share or change your phone number',
 ];
 
 const sentence = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}.`;

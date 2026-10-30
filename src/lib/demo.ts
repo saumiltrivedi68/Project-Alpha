@@ -5,6 +5,7 @@ import type {
   NodeDependency,
   RequestKind,
   Role,
+  RunItem,
   Space,
   Task,
   TaskRequest,
@@ -12,6 +13,8 @@ import type {
   TaskStatus,
   TreeNode,
 } from './types';
+
+import { zonedToIso } from './eventDay';
 
 /** YYYY-MM-DD for `today` plus `days`, in UTC. */
 export function addDays(today: string, days: number): string {
@@ -298,5 +301,36 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     }),
   ];
 
-  return { space, me: members[0], members, nodes, tasks, deps, checklist, attachments: [], requests, today, demo: true };
+  // Event day's run of show, on the space's clock. Only some people have shared a number; all are made up.
+  const day = space.eventDate!;
+  const run = (id: string, at: string, until: string | null, title: string, place: string, nodeId: string | null, owner: string | null): RunItem => ({
+    id: `run-${id}`,
+    spaceId: 'demo',
+    nodeId,
+    ownerMemberId: owner,
+    title,
+    place,
+    startsAt: zonedToIso(day, at, space.timezone),
+    endsAt: until ? zonedToIso(day, until, space.timezone) : null,
+    status: 'upcoming',
+    note: null,
+  });
+  const runOfShow: RunItem[] = [
+    run('brief', '07:30', '08:00', 'Volunteer briefing', 'OAT', 'show', 'tanvi'),
+    run('gates', '08:30', null, 'Gates open, wristbands on', 'Main gate', null, 'aditi'),
+    run('comp', '10:00', '13:00', 'Competitions, round 1', 'Lecture Hall Complex', 'comp', 'arnav'),
+    run('lunch', '12:30', '14:30', 'Food stalls open', 'Food court', 'food', 'mohit'),
+    run('kavi', '15:00', '17:00', 'Kavi Sammelan', 'Auditorium', 'kavi', 'rhea'),
+    run('linecheck', '17:00', '18:30', 'Line check for Pronite 1', 'OAT', 'stage', 'dhruv'),
+    run('sync', '18:30', '20:00', 'Synchronicity finale', 'Main stage', 'sync', 'aarav'),
+    run('pronite', '20:00', '22:30', 'Pronite 1', 'OAT', 'pronites', 'kunal'),
+    run('pickup', '23:00', null, 'Artists to the station', 'Guest house', 'pickup', 'rohit'),
+  ];
+  const phones: Record<string, string> = {
+    aditi: '+91 90000 00101', tanvi: '+91 90000 00102', dhruv: '+91 90000 00103', kunal: '+91 90000 00104',
+    rohit: '+91 90000 00105', arnav: '+91 90000 00106', pooja: '+91 90000 00107', meghna: '+91 90000 00108',
+  };
+  const withPhones = members.map((m) => ({ ...m, phone: phones[m.id] ?? null }));
+
+  return { space, me: withPhones[0], members: withPhones, nodes, tasks, deps, checklist, attachments: [], requests, runOfShow, today, demo: true };
 }

@@ -31,6 +31,7 @@ import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
 import { ThemeSwitch } from './ThemeSwitch';
 import { SearchDialog } from './SearchDialog';
+import { EventDayView, RunItemDialog } from './EventDayView';
 import { canSeeWorkload } from '@/lib/workload';
 import { csvName, download, tasksCsv } from '@/lib/csv';
 import { teamCount, templateBlocker, TEMPLATES } from '@/lib/templates';
@@ -44,13 +45,15 @@ interface Props {
 
 const DONE_SEGMENTS = 30;
 
-type View = 'tree' | 'my-day' | 'board' | 'chats' | 'workload';
-const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' | 'load' }[] = [
+type View = 'tree' | 'my-day' | 'board' | 'chats' | 'workload' | 'event-day';
+const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' | 'load' | 'flag' }[] = [
   { id: 'tree', label: 'Tree map', icon: 'tree' },
   { id: 'my-day', label: 'My day', icon: 'day' },
   { id: 'board', label: 'Open board', icon: 'board' },
   { id: 'chats', label: 'Chats', icon: 'chat' },
   { id: 'workload', label: 'Workload', icon: 'load' },
+  // Reached from the countdown and the rail, not a tab, so phones keep five tabs.
+  { id: 'event-day', label: 'Event day', icon: 'flag' },
 ];
 // "#chats:group:<id>" opens a chat directly; the part before the first colon picks the view.
 const viewFromHash = (hash: string): View => VIEWS.find((v) => `#${v.id}` === hash.split(':')[0])?.id ?? 'tree';
@@ -84,6 +87,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const [hashView, setView] = useState<View>('tree');
   // Workload is for coordinators, heads and sub-heads; anyone else who follows a link to it gets the tree.
   const views = canSeeWorkload(me) ? VIEWS : VIEWS.filter((v) => v.id !== 'workload');
+  const tabViews = views.filter((v) => v.id !== 'event-day');
   const view = views.some((v) => v.id === hashView) ? hashView : 'tree';
   useEffect(() => {
     const sync = () => setView(viewFromHash(window.location.hash));
@@ -188,10 +192,10 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             <h1>{space.name}</h1>
           </div>
           {countdown && (
-            <div className="cell countdown">
+            <a className="cell countdown" href="#event-day" aria-label={`Event day: ${countdown.replace('T-', 'T minus ')}`}>
               <span className="label">Countdown</span>
               <span className="value">{countdown.replace('T-', 'T−')}</span>
-            </div>
+            </a>
           )}
           <div className="cell bell">
             <button type="button" className="iconButton" onClick={() => setDialog({ kind: 'search' })} aria-label="Search" title="Search ( / )">
@@ -252,7 +256,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
         <div className={`work${hasTeams && view === 'tree' ? '' : ' noDetail'}`}>
           <main className="main">
             <nav className="tabs" aria-label="Views">
-              {views.map((v) => (
+              {tabViews.map((v) => (
                 <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
                   <Icon name={v.icon} size={18} />
                   {v.label}
@@ -352,6 +356,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             {view === 'board' && <OpenBoard tasks={readable} />}
             {view === 'chats' && <ChatView chat={chat} direct={direct} />}
             {view === 'workload' && <WorkloadView tasks={readable} />}
+            {view === 'event-day' && <EventDayView nodes={nodes} tasks={tasks} deps={deps} onEdit={(id) => setDialog({ kind: 'runItem', id })} />}
 
             {view === 'tree' && !hasTeams && (
               <section className="empty">
@@ -445,6 +450,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     {dialog?.kind === 'settings' && <SettingsDialog onClose={close} />}
     {dialog?.kind === 'people' && <PeopleDialog onClose={close} />}
     {dialog?.kind === 'alerts' && <AlertsDialog onClose={close} />}
+    {dialog?.kind === 'runItem' && <RunItemDialog id={dialog.id} onClose={close} />}
     {dialog?.kind === 'search' && (
       <SearchDialog
         onClose={close}
