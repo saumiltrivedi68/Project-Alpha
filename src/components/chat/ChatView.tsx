@@ -9,6 +9,8 @@ import { readableTasks } from '@/lib/views';
 import { useEdit } from '../edit/EditContext';
 import { nodePath } from '../edit/labels';
 import { Icon } from '../Icon';
+import { DirectList, DirectPane } from '../dm/DirectView';
+import type { DirectApi } from '../dm/useDirect';
 import type { ChatApi } from './useChat';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -346,7 +348,7 @@ function Composer({ group, chat, people, replyTo, onDoneReply }: {
 }
 
 /** The group chats: a list of groups, and the open conversation. */
-export function ChatView({ chat }: { chat: ChatApi }) {
+export function ChatView({ chat, direct }: { chat: ChatApi; direct: DirectApi }) {
   const { snapshot, nodes } = useEdit();
   const { me, members, space } = snapshot;
   const state = chat.state;
@@ -398,17 +400,7 @@ export function ChatView({ chat }: { chat: ChatApi }) {
 
   if (chat.loadError) return <p className="formError">{chat.loadError}</p>;
   if (!state) return <p className="muted">Loading chats…</p>;
-  if (named.length === 0) {
-    return (
-      <section className="empty">
-        <h3>No group chats for you yet</h3>
-        <p>
-          Every coordinator, head and sub-head has a group with everyone below them. You will join one as soon as the coordinator places you
-          under someone in the reporting chain.
-        </p>
-      </section>
-    );
-  }
+  const dmOpen = openId?.startsWith('dm:') ? openId : null;
 
   const group = current?.group;
   const people = group ? C.groupMembers(group, members) : [];
@@ -419,8 +411,14 @@ export function ChatView({ chat }: { chat: ChatApi }) {
   const lead = group ? C.isLeader(group, me.id) : false;
 
   return (
-    <div className={`chat${current ? ' hasOpen' : ''}`}>
-      <aside className="chatList" aria-label="Your groups">
+    <div className={`chat${current || dmOpen ? ' hasOpen' : ''}`}>
+      <aside className="chatList" aria-label="Your chats">
+        {named.length === 0 && (
+          <p className="chatListNote">
+            No group chat for you yet. Every coordinator, head and sub-head has a group with everyone below them; you join one once the coordinator
+            places you in the reporting chain.
+          </p>
+        )}
         {named.map(({ group: g, name }) => {
           const unread = C.unreadCount(state, g.id, me.id);
           const last = [...state.messages].reverse().find((m) => m.groupId === g.id);
@@ -445,8 +443,10 @@ export function ChatView({ chat }: { chat: ChatApi }) {
             </button>
           );
         })}
-        <p className="chatListNote">Private one-to-one messages, end-to-end encrypted, come in a later update.</p>
+        <DirectList direct={direct} openId={openId} onOpen={setOpenId} />
       </aside>
+
+      {dmOpen && <DirectPane direct={direct} openId={dmOpen} onOpen={setOpenId} onBack={() => setOpenId(null)} />}
 
       {group && current && (
         <section className="thread" aria-label={current.name}>

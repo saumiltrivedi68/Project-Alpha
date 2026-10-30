@@ -2207,8 +2207,7 @@ input[type='date'] {
   display: grid;
   place-items: center;
   width: var(--tap);
-  height: 40px;
-  margin-bottom: 2px;
+  height: var(--tap);
   border-radius: 2px;
   background: var(--accent);
   color: var(--on-accent);
@@ -2443,8 +2442,12 @@ input[type='date'] {
 .alertKind.summary i {
   height: 2px;
 }
-.alertKind.request {
+.alertKind.request,
+.alertKind.message {
   color: var(--accent);
+}
+.alertKind.message i {
+  border-radius: 2px 2px 2px 0;
 }
 .alertKind.request i {
   clip-path: polygon(0 0, 100% 0, 100% 70%, 40% 70%, 0 100%);
@@ -2926,4 +2929,213 @@ input[type='date'] {
   padding: var(--s3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+}
+
+/* ---------- private messages ---------- */
+.dmList h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--s4) 14px var(--s2);
+  color: var(--ok);
+  border-bottom: 1px solid var(--line);
+}
+.chatGroup.newDm {
+  min-height: var(--tap);
+  color: var(--accent);
+}
+.chatGroup.newDm .n {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.thread.dm .theadText .meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+}
+.e2eSetup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  max-width: 560px;
+  padding: var(--s4);
+}
+.e2eSetup h2 {
+  font: 600 18px/1.2 var(--sans);
+}
+.e2eSetup .hint {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.warnText {
+  color: var(--risk);
+}
+.check.danger {
+  border-color: var(--risk);
+}
+.e2eLimits {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.e2eLimits summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--ok);
+  cursor: pointer;
+}
+.e2eLimits ul {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.composer .e2eLimits {
+  padding: 0 2px;
+}
+.dmPeople {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+.dmPeople ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.dmPeople li + li {
+  border-top: 1px solid var(--line);
+}
+.dmPeople button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px var(--s3);
+  text-align: left;
+  color: var(--text);
+}
+.dmPeople button:hover {
+  background: var(--raised);
+}
+.dmPeople button span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.dmPeople small,
+.dmPeople .mono {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dmLine {
+  display: flex;
+  padding: 3px var(--s4);
+}
+.dmLine.mine {
+  justify-content: flex-end;
+}
+.dmLine .bubble {
+  max-width: min(78%, 560px);
+  padding: 8px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 10px 2px;
+  background: var(--raised);
+}
+.dmLine.mine .bubble {
+  border-color: transparent;
+  border-radius: 10px 10px 2px 10px;
+  background: var(--accent-tint);
+}
+.dmLine .bubble p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dmLine .ts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+  margin-top: 2px;
+  font: 400 11px var(--mono);
+  color: var(--faint);
+}
+.dmLine .unsend {
+  min-height: 24px;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.fileLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  color: var(--accent);
+}
+.fileLink small {
+  font: 400 11px var(--mono);
+  color: var(--muted);
+}
+.safety,
+.keyChanged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.safety .code {
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: var(--ok);
+}
+.safety p:last-child {
+  flex: 1 1 260px;
+  color: var(--muted);
+}
+.keyChanged {
+  background: var(--risk-tint);
+  border-left: 3px solid var(--risk);
+}
+.keyChanged p {
+  flex: 1 1 300px;
+}
+.rawRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+}
+.rawRows .hint {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.rawRows pre {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  font: 400 11.5px/1.45 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: var(--bg, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+@media (pointer: coarse), (max-width: 1023px) {
+  .dmLine .unsend {
+    min-height: var(--tap);
+  }
 }

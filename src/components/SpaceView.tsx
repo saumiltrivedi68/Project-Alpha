@@ -25,6 +25,7 @@ import { ChatView } from './chat/ChatView';
 import { useChat } from './chat/useChat';
 import { AlertsDialog } from './alerts/AlertsDialog';
 import { useAlerts } from './alerts/useAlerts';
+import { useDirect } from './dm/useDirect';
 import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
@@ -63,6 +64,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const { snapshot, editor, viewAs } = useSpaceEditor(loaded);
   const chat = useChat(snapshot, editor);
   const alerts = useAlerts(snapshot);
+  const direct = useDirect(snapshot);
   const { space, me, members, today } = snapshot;
   const [dialog, setDialog] = useState<DialogState>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -117,8 +119,10 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const selected = nodes.find((n) => n.id === selectedId) ?? nodes.find((n) => n.id === roots[0]?.id) ?? null;
   const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast, chat, alerts }), [snapshot, nodes, editor, chat, alerts]);
   const chatUnread = useMemo(
-    () => (chat.state ? groupsFor(snapshot.me, snapshot.members, chat.state.groups).reduce((n, g) => n + unreadCount(chat.state!, g.id, snapshot.me.id), 0) : 0),
-    [chat.state, snapshot.me, snapshot.members],
+    () =>
+      direct.unreadTotal +
+      (chat.state ? groupsFor(snapshot.me, snapshot.members, chat.state.groups).reduce((n, g) => n + unreadCount(chat.state!, g.id, snapshot.me.id), 0) : 0),
+    [chat.state, snapshot.me, snapshot.members, direct.unreadTotal],
   );
   const canAddTeam = canManageStructure(me, null, nodes);
   const coordinator = canManagePeople(me);
@@ -315,7 +319,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             {view === 'tree' && !snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
             {view === 'my-day' && <MyDay tasks={readable} onBoard={() => go('board')} />}
             {view === 'board' && <OpenBoard tasks={readable} />}
-            {view === 'chats' && <ChatView chat={chat} />}
+            {view === 'chats' && <ChatView chat={chat} direct={direct} />}
             {view === 'workload' && <WorkloadView tasks={readable} />}
 
             {view === 'tree' && !hasTeams && (

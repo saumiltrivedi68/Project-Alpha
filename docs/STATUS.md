@@ -2,7 +2,7 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 9, private messages (end-to-end encrypted).
+Next: Phase 10, templates, event-day mode, search, export, activity feed, dark-mode finish.
 
 To run it with real people, follow `docs/SETUP.md`.
 
@@ -108,6 +108,35 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - Tests: 268 pass. 20 request rules were broken on purpose; one was first missed (the test used someone who could not see the task at all), the test was tightened, and all 20 are caught. Browser script: 28 checks, the full round trip on laptop and phone; Phases 3 to 7 scripts pass again (20, 32, 31, 33, 23).
 - Found while testing: `npm run typecheck` could pass on stale results, because TypeScript's incremental cache (`tsconfig.tsbuildinfo`, not in git) was out of date. Earlier phases were safe because each clean `next build` runs a full type check. Every check now starts with the cache deleted.
 
+## Phase 9: private messages, end-to-end encrypted (done, 30 October 2026)
+
+- Any two members of a space can message each other privately, with text and files, from Chats → "Private · end-to-end encrypted".
+- **Library:** libsodium (`libsodium-wrappers-sumo` 0.8.4, libsodium 1.0.22). Nothing is home-made: messages use `crypto_box` (X25519 with XSalsa20-Poly1305), files use `crypto_secretbox` with a new random key per file, and the backup uses Argon2id (`crypto_pwhash`: 3 passes, 64 MiB, random salt). The standard libsodium build has no Argon2id, which is why the larger "sumo" build is used. It loads only when private messages are in use (a separate 537 KB file).
+- **Keys:**
+  - Each person makes a key pair in their browser. The public key is stored on the server; the private key stays in this browser's storage.
+  - The server keeps only a copy wrapped with the person's passphrase.
+  - A new device asks for the passphrase.
+  - Before setting it, people must tick a box saying they understand that a forgotten passphrase means their old private messages are gone for good. "Start over" makes a new key and says the same.
+- **What the server stores:** ciphertext, nonce, the two public keys used, sender, recipient and time. File names, sizes and types are inside the encrypted message, and stored files have random names. The demo has a "show what the server stores" button.
+- **Safety codes and key changes:** each conversation has a 12-digit safety code that matches on both phones when nobody has swapped a key. If someone's key changes, the conversation shows a warning and sending is paused until the person confirms they compared codes. This is the defence against a dishonest server operator swapping keys, which the server could otherwise do because it hands out the public keys.
+- **Limits stated in the app:** the server sees who messaged whom, when, and roughly how long each message is; alerts say only "New message"; private messages cannot be searched, edited or recovered without the passphrase; Sangam has not been independently audited (libsodium has been).
+- **`supabase/migrations/0007_private_messages.sql`:**
+  - only the two people can read a conversation, not the coordinator and not their heads;
+  - nobody can send as someone else, and messages cannot be edited; only the sender can unsend;
+  - a message must use the sender's own current key and the recipient's current key;
+  - the server sets the time;
+  - public keys are visible only to people who share a space, and only their owner can set them;
+  - key backups are readable only by their owner; read markers are private;
+  - in the private file bucket, only the sender uploads and deletes, and only the two people can download.
+- **Tests:** 296 pass.
+  - The ones the brief asks for: encrypt then decrypt works; the wrong key fails; a tampered message fails (a changed byte, a changed nonce, a cut-off message); a dump of the messages and alerts tables contains none of the words. All use real libsodium.
+  - 19 database rules were broken on purpose. Three were first missed (a test passing for the wrong reason, a mutation that changed nothing, and the recipient uploading in the sender's name); all 19 are now caught.
+  - Browser script: 38 checks, including setup, unlock, a wrong passphrase, starting over, a message sent to an old key showing as unreadable, the key-change warning, an encrypted file round trip, unsend, and the phone layout. Key creation with Argon2id took 339 ms in headless Chromium here; a budget phone will be slower.
+- **Fixed while testing:**
+  - an open safety code and a half-typed message carried over when switching conversations (each conversation now starts fresh);
+  - the passphrase hint was read as part of the field's name;
+  - the send button in both chats was 40px tall on phones, not 44px (missed in Phase 5).
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
@@ -121,5 +150,7 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - The spaces list, join page and a real space were not seen in a browser: without Supabase they redirect to sign-in. The space view's empty state and invite box were checked through a temporary preview page.
 - Alerts against real services: pg_cron and pg_net on Supabase calling the app, real push delivery through Google, Mozilla or Apple push servers, and email through Resend or Brevo. The request formats were copied from each provider's own SDK source; the delivery planning, quiet hours and the route's secret check have unit tests; nothing has been sent for real.
 - Push on an actual iPhone (home-screen app) and Android phone.
+- Private messages against real Supabase: key and backup upserts, sending, Realtime, and encrypted file upload and download in the `private-files` bucket. The rules are tested in PGlite and the encryption in Node and Chromium; the browser code has not talked to Supabase.
+- Argon2id at 64 MiB on a real low-end phone (it may be slow or run short of memory; the settings are stored with each backup, so they can be changed later without losing keys).
 - Requests against real Supabase: the server actions and `decide_request` over the network. The rules are tested in PGlite.
 - Antaragni team names come from public listings found by search; antaragni.in could not be reached from this workspace to confirm them.

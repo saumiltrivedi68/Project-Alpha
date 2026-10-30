@@ -8,7 +8,7 @@ import type { SpaceSnapshot } from './snapshot';
  * builds the same alerts for the demo, which has no database.
  */
 
-export type AlertKind = 'due_soon' | 'overdue' | 'escalated' | 'blocked' | 'mention' | 'summary' | 'request';
+export type AlertKind = 'due_soon' | 'overdue' | 'escalated' | 'blocked' | 'mention' | 'summary' | 'request' | 'message';
 
 export interface AppNotification {
   id: string;
