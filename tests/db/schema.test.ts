@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadMigrations } from './harness';
+import { loadMigrations, SHIM } from './harness';
 
 /**
  * Runs the real migration in an in-memory Postgres and checks the permission
@@ -8,21 +8,7 @@ import { loadMigrations } from './harness';
  * stubbed just enough for the migration to load.
  */
 
-const SHIM = `
-  create role anon nologin;
-  create role authenticated nologin;
-  create schema auth;
-  create table auth.users (
-    id uuid primary key default gen_random_uuid(),
-    email text,
-    raw_user_meta_data jsonb not null default '{}'
-  );
-  create function auth.uid() returns uuid language sql stable as $$
-    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-  $$;
-  grant usage on schema public to anon, authenticated;
-  grant usage on schema auth to anon, authenticated;
-`;
+
 
 const uid = (n: string) => `00000000-0000-4000-8000-${n.padStart(12, '0')}`;
 const U = {

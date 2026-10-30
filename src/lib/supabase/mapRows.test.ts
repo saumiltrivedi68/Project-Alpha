@@ -58,10 +58,25 @@ describe('buildSnapshot', () => {
     expect(snap.nodes[0]).toMatchObject({ headMemberId: 'm2', parentId: null });
   });
 
-  it('drops tasks and dependencies that point at teams the viewer cannot see', () => {
+  it('keeps every task the database returned, but drops arrows to teams the viewer cannot see', () => {
+    // The database only returns tasks this person may read; one in a hidden team is their own or on the open board.
     const snap = buildSnapshot(rows(), 'u1', '2026-10-30')!;
-    expect(snap.tasks.map((t) => t.id)).toEqual(['t1']);
+    expect(snap.tasks.map((t) => t.id)).toEqual(['t1', 't2']);
     expect(snap.deps.map((d) => d.id)).toEqual(['d1']);
+  });
+
+  it('maps checklist items and attachments, dropping any for tasks it does not have', () => {
+    const r = rows();
+    r.checklist = [
+      { id: 'c1', task_id: 't1', space_id: 's1', text: 'Call vendor', done: true, sort: 1 },
+      { id: 'c2', task_id: 'gone', space_id: 's1', text: 'Orphan', done: false, sort: 1 },
+    ];
+    r.attachments = [
+      { id: 'a1', task_id: 't1', space_id: 's1', path: 's1/t1/x.pdf', name: 'x.pdf', size_bytes: 2048, mime: 'application/pdf', uploaded_by_member_id: 'm1', created_at: '2026-10-30T10:00:00Z' },
+    ];
+    const snap = buildSnapshot(r, 'u1', '2026-10-30')!;
+    expect(snap.checklist).toEqual([{ id: 'c1', taskId: 't1', spaceId: 's1', text: 'Call vendor', done: true, sort: 1 }]);
+    expect(snap.attachments[0]).toMatchObject({ taskId: 't1', sizeBytes: 2048, uploadedByMemberId: 'm1' });
   });
 
   it('cuts a timestamp down to a date and falls back on unknown values', () => {

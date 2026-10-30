@@ -60,3 +60,26 @@ export interface NodeDependency {
   waitsOnNodeId: string;
   note: string | null;
 }
+
+/** One line of a task's checklist. */
+export interface ChecklistItem {
+  id: string;
+  taskId: string;
+  spaceId: string;
+  text: string;
+  done: boolean;
+  sort: number;
+}
+
+/** A file or photo attached to a task. `path` is where it sits in storage. */
+export interface Attachment {
+  id: string;
+  taskId: string;
+  spaceId: string;
+  path: string;
+  name: string;
+  sizeBytes: number;
+  mime: string;
+  uploadedByMemberId: string | null;
+  createdAt: string;
+}

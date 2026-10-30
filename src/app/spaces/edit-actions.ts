@@ -6,6 +6,8 @@ import type { EditOutcome } from '@/lib/edits';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseEnv } from '@/lib/supabase/env';
 import {
+  parseAttachment,
+  parseChecklistText,
   parseDependencyInput,
   parseMemberInput,
   parseNodeInput,
@@ -249,4 +251,80 @@ export async function updateSpaceAction(spaceId: string, raw: unknown): Promise<
       .eq('id', spaceId)
       .select('id'),
   );
+}
+
+// ---------------------------------------------------------------- checklists and files
+
+export async function addChecklistItemAction(spaceId: string, taskId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const text = parseChecklistText(raw);
+  if (!text.ok) return invalid(text);
+  if (!ids(taskId)) return BAD_REQUEST;
+  const last = await s.supabase.from('task_checklist_items').select('sort').eq('task_id', taskId).order('sort', { ascending: false }).limit(1);
+  const sort = ((last.data?.[0]?.sort as number | undefined) ?? 0) + 1;
+  return done(
+    spaceId,
+    await s.supabase.from('task_checklist_items').insert({ task_id: taskId, space_id: spaceId, text: text.value, sort }).select('id'),
+  );
+}
+
+export async function setChecklistItemDoneAction(spaceId: string, itemId: string, isDone: boolean): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(itemId) || typeof isDone !== 'boolean') return BAD_REQUEST;
+  return done(
+    spaceId,
+    await s.supabase.from('task_checklist_items').update({ done: isDone }).eq('id', itemId).eq('space_id', spaceId).select('id'),
+  );
+}
+
+export async function deleteChecklistItemAction(spaceId: string, itemId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(itemId)) return BAD_REQUEST;
+  return done(spaceId, await s.supabase.from('task_checklist_items').delete().eq('id', itemId).eq('space_id', spaceId).select('id'));
+}
+
+/** Records a file the browser has already uploaded to storage at `path`. */
+export async function recordAttachmentAction(
+  spaceId: string,
+  taskId: string,
+  path: string,
+  raw: { name: string; size: number; type: string },
+): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(taskId) || typeof path !== 'string' || !path.startsWith(`${spaceId}/${taskId}/`)) return BAD_REQUEST;
+  const file = parseAttachment(raw);
+  if (!file.ok) return invalid(file);
+  const me = await s.supabase.from('members').select('id').eq('space_id', spaceId).eq('user_id', s.userId).maybeSingle();
+  if (me.error || !me.data) return { ok: false, error: NOT_ALLOWED };
+  return done(
+    spaceId,
+    await s.supabase
+      .from('task_attachments')
+      .insert({
+        task_id: taskId,
+        space_id: spaceId,
+        path,
+        name: file.value.name,
+        size_bytes: file.value.sizeBytes,
+        mime: file.value.mime,
+        uploaded_by_member_id: me.data.id,
+      })
+      .select('id'),
+  );
+}
+
+export async function deleteAttachmentAction(spaceId: string, attachmentId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(attachmentId)) return BAD_REQUEST;
+  const row = await s.supabase.from('task_attachments').select('path').eq('id', attachmentId).eq('space_id', spaceId).maybeSingle();
+  if (row.error || !row.data) return { ok: false, error: NOT_ALLOWED };
+  // Remove the file first: if that is refused, the record stays and still points at it.
+  const removed = await s.supabase.storage.from('attachments').remove([row.data.path as string]);
+  if (removed.error || !removed.data?.length) return { ok: false, error: NOT_ALLOWED };
+  return done(spaceId, await s.supabase.from('task_attachments').delete().eq('id', attachmentId).select('id'));
 }

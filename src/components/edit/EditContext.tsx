@@ -6,13 +6,15 @@ import * as A from '@/app/spaces/edit-actions';
 import * as E from '@/lib/edits';
 import type { Applied, EditOutcome, Editor } from '@/lib/edits';
 import type { SpaceSnapshot } from '@/lib/snapshot';
+import { createClient } from '@/lib/supabase/client';
+import { parseAttachment, safeFileName } from '@/lib/validate';
 import type { TreeNode } from '@/lib/types';
 
 /** Which form is open. */
 export type DialogState =
   | { kind: 'addNode'; parentId: string | null }
   | { kind: 'editNode'; nodeId: string }
-  | { kind: 'addTask'; nodeId: string }
+  | { kind: 'addTask'; nodeId: string; openBoard?: boolean }
   | { kind: 'task'; taskId: string }
   | { kind: 'settings' }
   | { kind: 'people' }
@@ -92,6 +94,17 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
         claimTask: (id) => local((s) => E.claimTask(s, id)),
         updateMember: (id, input) => local((s) => E.updateMember(s, id, input)),
         updateSpace: (input) => local((s) => E.updateSpace(s, input)),
+        addChecklistItem: (taskId, text) => local((s) => E.addChecklistItem(s, taskId, text)),
+        setChecklistItemDone: (id, isDone) => local((s) => E.setChecklistItemDone(s, id, isDone)),
+        deleteChecklistItem: (id) => local((s) => E.deleteChecklistItem(s, id)),
+        addAttachment: async (taskId, file) => {
+          const input = parseAttachment(file);
+          if (!input.ok) return input;
+          // The demo keeps the file in this browser tab only.
+          return local((s) => E.addAttachment(s, taskId, input.value, URL.createObjectURL(file)));
+        },
+        deleteAttachment: (id) => local((s) => E.deleteAttachment(s, id)),
+        attachmentUrl: async (a) => a.path,
       };
     }
     return {
@@ -107,6 +120,31 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
       claimTask: (id) => real(() => A.claimTaskAction(spaceId, id)),
       updateMember: (id, input) => real(() => A.updateMemberAction(spaceId, id, input)),
       updateSpace: (input) => real(() => A.updateSpaceAction(spaceId, input)),
+      addChecklistItem: (taskId, text) => real(() => A.addChecklistItemAction(spaceId, taskId, text)),
+      setChecklistItemDone: (id, isDone) => real(() => A.setChecklistItemDoneAction(spaceId, id, isDone)),
+      deleteChecklistItem: (id) => real(() => A.deleteChecklistItemAction(spaceId, id)),
+      addAttachment: async (taskId, file) => {
+        const input = parseAttachment(file);
+        if (!input.ok) return input;
+        try {
+          // Upload straight from the browser; storage's own rules check the person may.
+          const storage = createClient().storage.from('attachments');
+          const path = `${spaceId}/${taskId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+          const up = await storage.upload(path, file, { contentType: input.value.mime, upsert: false });
+          if (up.error) return { ok: false, error: 'The file could not be uploaded. Check your connection, or ask the people above you for access.' };
+          const meta = { name: file.name, size: file.size, type: file.type };
+          const result = await real(() => A.recordAttachmentAction(spaceId, taskId, path, meta));
+          if (!result.ok) await storage.remove([path]);
+          return result;
+        } catch {
+          return OFFLINE;
+        }
+      },
+      deleteAttachment: (id) => real(() => A.deleteAttachmentAction(spaceId, id)),
+      attachmentUrl: async (a) => {
+        const { data } = await createClient().storage.from('attachments').createSignedUrl(a.path, 300);
+        return data?.signedUrl ?? null;
+      },
     };
   }, [initial.demo, local, real, spaceId]);
 

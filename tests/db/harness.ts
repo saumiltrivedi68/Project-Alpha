@@ -21,6 +21,23 @@ export const SHIM = `
   $$;
   grant usage on schema public to anon, authenticated;
   grant usage on schema auth to anon, authenticated;
+
+  -- Just enough of Supabase Storage for the bucket and its policies:
+  -- the buckets and objects tables, and storage.foldername as documented.
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text not null, public boolean default false, file_size_limit bigint
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text not null,
+    owner uuid,
+    created_at timestamptz default now()
+  );
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated;
+  grant select, insert, update, delete on storage.objects to authenticated;
 `;
 
 /** Every migration, in file-name order. MIGRATIONS_DIR points the tests at another copy. */

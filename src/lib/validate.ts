@@ -54,7 +54,7 @@ export interface DependencyInput {
   note: string | null;
 }
 
-export const LIMITS = { name: 120, title: 200, notes: 4000, reason: 300, note: 200 } as const;
+export const LIMITS = { name: 120, title: 200, notes: 4000, reason: 300, note: 200, item: 200, fileBytes: 10 * 1024 * 1024 } as const;
 
 const ROLES: readonly Role[] = ['coordinator', 'head', 'sub_head', 'member'];
 const SIZES: readonly TaskSize[] = ['S', 'M', 'L'];
@@ -154,4 +154,31 @@ export function parseDependencyInput(raw: unknown): Result<DependencyInput> {
   const note = optionalText(raw.note);
   if (note && note.length > LIMITS.note) return fail(`Keep the note under ${LIMITS.note} characters.`);
   return ok({ nodeId, waitsOnNodeId, note });
+}
+
+export function parseChecklistText(raw: unknown): Result<string> {
+  const value = text(raw);
+  if (!value) return fail('Write what needs doing.');
+  if (value.length > LIMITS.item) return fail(`Keep each item under ${LIMITS.item} characters.`);
+  return ok(value);
+}
+
+export interface AttachmentInput {
+  name: string;
+  sizeBytes: number;
+  mime: string;
+}
+
+/** Checks a chosen file before it is uploaded. The bucket enforces the same size limit. */
+export function parseAttachment(raw: { name: string; size: number; type: string }): Result<AttachmentInput> {
+  const name = raw.name.trim().slice(0, 200) || 'file';
+  if (raw.size <= 0) return fail('That file is empty.');
+  if (raw.size > LIMITS.fileBytes) return fail('Files can be up to 10 MB. Try a smaller photo or a PDF.');
+  return ok({ name, sizeBytes: raw.size, mime: raw.type || 'application/octet-stream' });
+}
+
+/** A storage-safe file name: letters, digits, dot, dash and underscore. */
+export function safeFileName(name: string): string {
+  const cleaned = name.normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+/, '');
+  return cleaned.slice(-80) || 'file';
 }

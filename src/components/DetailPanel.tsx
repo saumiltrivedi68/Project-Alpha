@@ -7,6 +7,7 @@ import { descendantIds, pathTo } from '@/lib/tree';
 import type { Health, Member, NodeDependency, Task, TaskStatus, TreeNode } from '@/lib/types';
 import { useEdit } from './edit/EditContext';
 import { Icon } from './Icon';
+import { TaskExtras } from './TaskViews';
 import { Shape, StatusMark } from './StatusMark';
 
 interface Props {
@@ -65,6 +66,7 @@ export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, memb
           </span>
           <span className="taskMeta">{meta.join(' · ')}</span>
           {task.blockedReason && task.status === 'blocked' && <span className="taskReason">{task.blockedReason}</span>}
+          <TaskExtras taskId={task.id} />
           {canClaim(task) && <span className="claim">On the open board · claim it</span>}
         </button>
       </li>

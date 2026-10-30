@@ -1,5 +1,6 @@
 import type { SpaceSnapshot } from './snapshot';
 import type {
+  ChecklistItem,
   Member,
   NodeDependency,
   Role,
@@ -218,5 +219,29 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     dep('stage', 'budget', 'the generator quote needs Finance approval'),
   ];
 
-  return { space, me: members[0], members, nodes, tasks, deps, today, demo: true };
+  let k = 0;
+  const checklist: ChecklistItem[] = [];
+  const items = (title: string, list: [string, boolean][]) => {
+    const t = tasks.find((x) => x.title === title);
+    if (!t) return;
+    list.forEach(([text, done], i) =>
+      checklist.push({ id: `item-${(k += 1)}`, taskId: t.id, spaceId: 'demo', text, done, sort: i + 1 }),
+    );
+  };
+  items('Barricades for OAT front row', [
+    ['Measure the front-row line: 40 m', true],
+    ['Get a quote from a second vendor', false],
+    ['Confirm delivery by 2 pm on day 1', false],
+  ]);
+  items('Two extra 32A power lines for monitors', [
+    ['Mark positions on the stage plot', true],
+    ['Get the generator quote approved', false],
+  ]);
+  items('Confirm finalist bands', [
+    ['Email the six finalists', true],
+    ['Collect signed slot confirmations', false],
+    ['Share tech riders with Stage & sound', false],
+  ]);
+
+  return { space, me: members[0], members, nodes, tasks, deps, checklist, attachments: [], today, demo: true };
 }

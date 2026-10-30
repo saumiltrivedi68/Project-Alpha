@@ -160,3 +160,18 @@ export function visibleNodeIds(actor: Member, space: Space, nodes: TreeNode[]): 
   }
   return visible;
 }
+
+/** Adding, renaming and removing checklist items needs full rights on the task. */
+export function canManageChecklist(actor: Member, task: Task, members: Member[]): boolean {
+  return taskEditRight(actor, task, members) === 'full';
+}
+
+/** Ticking items, and attaching files, needs any right to edit the task. */
+export function canWorkOnTask(actor: Member, task: Task, members: Member[]): boolean {
+  return taskEditRight(actor, task, members) !== 'none';
+}
+
+/** A file can be removed by whoever uploaded it, or by someone with full rights on the task. */
+export function canRemoveAttachment(actor: Member, task: Task, uploadedBy: string | null, members: Member[]): boolean {
+  return uploadedBy === actor.id || taskEditRight(actor, task, members) === 'full';
+}

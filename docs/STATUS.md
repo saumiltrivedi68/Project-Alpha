@@ -2,7 +2,7 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 4, My day, open board, checklists, attachments.
+Next: Phase 5, group chats.
 
 ## Phase 0: visual directions (done)
 
@@ -32,6 +32,17 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - Fixed a 0001 bug: a sub-head could create a sub-team but not read it back (the new row was checked against a table it was not in yet), which made the insert fail from the app. You can now always see teams you may edit.
 - Tests: 154 pass. The database tests now load every migration in order. Each new rule was broken on purpose and a test failed each time (11 of 11). A browser script drives the demo forms through 20 checks (add, refuse a blocked task with no reason, mark done, link, delete, status-only as a member, people, settings), with no console errors. Phone dialogs: no sideways scroll; every control 44px on phones and touch screens.
 
+## Phase 4: My day, open board, checklists, attachments (done, 30 October 2026)
+
+- Tabs (and rail links on a laptop): Tree map, My day (`#my-day`), Open board (`#board`).
+- My day: only my unfinished tasks, grouped Overdue, Due today, This week, Later, No due date; blocked work first within a group.
+- Open board: unowned work anyone can claim with one tap; heads and above can post to it.
+- Tasks now load even when they sit in a team your tree does not show (your own, or open-board ones), exactly as the database allows; the tree still shows only what you may see.
+- Checklists inside tasks: full rights add and remove steps; an owner of work from above may only tick them.
+- Files and photos, up to 10 MB each, in the private `attachments` storage bucket at `<space>/<task>/<file>`. The browser uploads straight to storage; opening a file uses a link that lasts 5 minutes. The uploader or someone with full rights can remove one. In the demo, files stay in the browser tab.
+- `supabase/migrations/0003_checklists_attachments.sql`: tables, row-level security and storage policies. Database tests stub Supabase Storage's tables to test the storage policies.
+- Tests: 175 pass. Each new rule was broken on purpose (8 of 8 caught; two tests were first passing for the wrong reason and were tightened). Browser script: 32 checks on laptop and phone, plus the Phase 3 script again (20 of 20).
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
@@ -39,7 +50,7 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 ## Untested (needs something this workspace does not have)
 
 - Anything against a live Supabase project: the migrations, row-level security on real Supabase, Realtime.
-- The Phase 3 server actions (saving a real space). Their rules are tested in PGlite; the actions themselves have never talked to Supabase.
+- The server actions (saving a real space) and file uploads to real Supabase Storage. Their rules are tested in PGlite with a stand-in for Storage; the code has never talked to Supabase.
 - Google sign-in end to end.
 - The spaces list, join page and a real space were not seen in a browser: without Supabase they redirect to sign-in. The space view's empty state and invite box were checked through a temporary preview page.
 - Phone push, email delivery (not built yet).

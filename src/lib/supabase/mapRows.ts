@@ -1,5 +1,5 @@
 import type { SpaceSnapshot } from '../snapshot';
-import type { Member, NodeDependency, Role, Space, Task, TaskSize, TaskStatus, TreeNode, TreeVisibility } from '../types';
+import type { Attachment, ChecklistItem, Member, NodeDependency, Role, Space, Task, TaskSize, TaskStatus, TreeNode, TreeVisibility } from '../types';
 
 // Row shapes exactly as the database returns them (snake_case column names).
 export interface SpaceRow {
@@ -53,6 +53,26 @@ export interface DependencyRow {
   note: string | null;
 }
 
+export interface ChecklistRow {
+  id: string;
+  task_id: string;
+  space_id: string;
+  text: string;
+  done: boolean;
+  sort: number;
+}
+export interface AttachmentRow {
+  id: string;
+  task_id: string;
+  space_id: string;
+  path: string;
+  name: string;
+  size_bytes: number;
+  mime: string;
+  uploaded_by_member_id: string | null;
+  created_at: string;
+}
+
 export interface SpaceRows {
   space: SpaceRow;
   members: MemberRow[];
@@ -60,6 +80,8 @@ export interface SpaceRows {
   nodes: NodeRow[];
   tasks: TaskRow[];
   deps: DependencyRow[];
+  checklist?: ChecklistRow[];
+  attachments?: AttachmentRow[];
 }
 
 const ROLES: readonly Role[] = ['coordinator', 'head', 'sub_head', 'member'];
@@ -118,10 +140,9 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
   }));
   const nodeIds = new Set(nodes.map((n) => n.id));
 
-  const tasks: Task[] = rows.tasks
-    // A task you own or can claim may sit in a team you cannot see; the map cannot place it.
-    .filter((t) => nodeIds.has(t.node_id))
-    .map((t) => ({
+  // Kept even when the task sits in a team this person cannot see (their own work, the open board):
+  // the database only returns tasks they may read. The tree map draws only the visible ones.
+  const tasks: Task[] = rows.tasks.map((t) => ({
       id: t.id,
       spaceId: t.space_id,
       nodeId: t.node_id,
@@ -148,5 +169,23 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
       note: d.note,
     }));
 
-  return { space, me, members, nodes, tasks, deps, today, demo: false };
+  const taskIds = new Set(tasks.map((t) => t.id));
+  const checklist: ChecklistItem[] = (rows.checklist ?? [])
+    .filter((c) => taskIds.has(c.task_id))
+    .map((c) => ({ id: c.id, taskId: c.task_id, spaceId: c.space_id, text: c.text, done: c.done, sort: c.sort }));
+  const attachments: Attachment[] = (rows.attachments ?? [])
+    .filter((a) => taskIds.has(a.task_id))
+    .map((a) => ({
+      id: a.id,
+      taskId: a.task_id,
+      spaceId: a.space_id,
+      path: a.path,
+      name: a.name,
+      sizeBytes: a.size_bytes,
+      mime: a.mime,
+      uploadedByMemberId: a.uploaded_by_member_id,
+      createdAt: a.created_at,
+    }));
+
+  return { space, me, members, nodes, tasks, deps, checklist, attachments, today, demo: false };
 }

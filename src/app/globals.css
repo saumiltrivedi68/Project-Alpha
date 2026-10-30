@@ -1581,3 +1581,202 @@ input[type='date'] {
     min-height: var(--tap);
   }
 }
+
+/* ---------- views: tabs, my day, open board ---------- */
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  color: var(--muted);
+  text-decoration: none;
+  font: 500 var(--fs-md) var(--sans);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs a[aria-current='page'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.tabs .count {
+  font: 500 var(--fs-label) var(--mono);
+  color: var(--muted);
+}
+.viewList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  max-width: 960px;
+}
+.viewIntro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.viewRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.viewRow:last-child {
+  border-bottom: 0;
+}
+.viewRowMain {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto 52px;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s2) var(--s4);
+  text-align: left;
+  min-width: 0;
+}
+.viewRowMain:hover {
+  background: var(--raised);
+}
+.viewTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font: 500 var(--fs-md) / 1.3 var(--sans);
+}
+.viewMeta {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.claimButton {
+  margin-right: var(--s4);
+  flex: none;
+}
+.extras {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 12px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.extras > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.taskList .extras {
+  grid-column: 2 / -1;
+}
+
+/* ---------- checklist and files inside a task ---------- */
+.subList {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--raised);
+}
+.subList li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: 0 var(--s1) 0 var(--s3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.subList li:last-child {
+  border-bottom: 0;
+}
+.subList .grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.subList label.grow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+.subList input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.subList .ticked {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.subList .fileMeta {
+  font: 400 11.5px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.subList button.link {
+  color: var(--accent);
+  text-align: left;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.addRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+}
+.fileInput {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.fileInput input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+@media (max-width: 1023px) {
+  .viewRowMain {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'title due' 'state extras';
+    row-gap: 4px;
+    padding: 10px var(--s3);
+  }
+  .viewRowMain .taskState {
+    grid-area: state;
+  }
+  .viewRowMain .viewTitle {
+    grid-area: title;
+  }
+  .viewRowMain .due {
+    grid-area: due;
+  }
+  .viewRowMain .extras {
+    grid-area: extras;
+    justify-self: end;
+  }
+  .claimButton {
+    margin-right: var(--s3);
+  }
+}

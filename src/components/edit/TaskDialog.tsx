@@ -9,6 +9,7 @@ import { Icon } from '../Icon';
 import { useEdit } from './EditContext';
 import { memberOptions, nodeOptions, nodePath } from './labels';
 import { FormError, Modal } from './Modal';
+import { TaskParts } from './TaskParts';
 
 const STATUSES: [TaskStatus, string][] = [
   ['todo', 'To do'],
@@ -62,7 +63,18 @@ function ReasonAndNotes({ status, task }: { status: TaskStatus; task: Task | nul
 }
 
 /** Adding a task, or opening one: full editing, status only, or read-only, by the same rules the database uses. */
-export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeId?: string; onClose: () => void }) {
+export function TaskDialog({
+  taskId,
+  nodeId,
+  openBoard = false,
+  onClose,
+}: {
+  taskId?: string;
+  nodeId?: string;
+  /** Start a new task on the open board. */
+  openBoard?: boolean;
+  onClose: () => void;
+}) {
   const { snapshot, nodes, editor, notify } = useEdit();
   const { me, members, space, today } = snapshot;
   const task = taskId ? (snapshot.tasks.find((t) => t.id === taskId) ?? null) : null;
@@ -124,7 +136,7 @@ export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeI
     return (
       <Modal
         title={task.title}
-        eyebrow={nodePath(nodes, task.nodeId)}
+        eyebrow={nodePath(nodes, task.nodeId) || "Another team"}
         onClose={onClose}
         footer={
           <>
@@ -152,6 +164,7 @@ export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeI
               : 'Only the owner and the people above them can change this task.'}
           </span>
         </div>
+        <TaskParts task={task} />
         <FormError error={error} />
       </Modal>
     );
@@ -162,7 +175,7 @@ export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeI
     return (
       <Modal
         title={task.title}
-        eyebrow={nodePath(nodes, task.nodeId)}
+        eyebrow={nodePath(nodes, task.nodeId) || "Another team"}
         onClose={onClose}
         onSubmit={submit}
         footer={
@@ -188,6 +201,7 @@ export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeI
         </div>
         <StatusPicker value={status} onChange={setStatus} />
         <ReasonAndNotes status={status} task={task} />
+        <TaskParts task={task} />
         <FormError error={error} />
       </Modal>
     );
@@ -195,7 +209,15 @@ export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeI
 
   // ---------------------------------------------------------------- full
   const startNode = task?.nodeId ?? nodeId ?? nodes[0]?.id ?? '';
-  const startOwner = task ? (task.openToClaim ? OPEN_BOARD : (task.ownerMemberId ?? '')) : owners.some((o) => o.id === me.id) ? me.id : '';
+  const startOwner = task
+    ? task.openToClaim
+      ? OPEN_BOARD
+      : (task.ownerMemberId ?? '')
+    : openBoard && openBoardAllowed
+      ? OPEN_BOARD
+      : owners.some((o) => o.id === me.id)
+        ? me.id
+        : '';
   const ownerChoices = task?.ownerMemberId && !owners.some((o) => o.id === task.ownerMemberId)
     ? [{ id: task.ownerMemberId, label: ownerName(task.ownerMemberId) }, ...owners]
     : owners;
@@ -274,6 +296,7 @@ export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeI
       </div>
       <StatusPicker value={status} onChange={setStatus} />
       <ReasonAndNotes status={status} task={task} />
+      {task ? <TaskParts task={task} /> : <p className="hint muted">Add a checklist and files once the task is saved.</p>}
       {task && (
         <p className="hint muted">
           You can change everything here because {task.createdByMemberId === me.id ? 'you created this task' : 'you are above its owner'}.

@@ -7,6 +7,7 @@ import { needsAttention, rollUp } from '@/lib/health';
 import { canManagePeople, canManageStructure, visibleNodeIds } from '@/lib/permissions';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { indexTree } from '@/lib/tree';
+import { myDay, openBoard, readableTasks } from '@/lib/views';
 import type { Health } from '@/lib/types';
 import { AttentionList } from './AttentionList';
 import { DetailPanel } from './DetailPanel';
@@ -19,6 +20,7 @@ import { Icon } from './Icon';
 import { InviteBox } from './InviteBox';
 import { Outline } from './Outline';
 import { Shape } from './StatusMark';
+import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
 
 interface Props {
@@ -29,6 +31,14 @@ interface Props {
 }
 
 const DONE_SEGMENTS = 30;
+
+type View = 'tree' | 'my-day' | 'board';
+const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' }[] = [
+  { id: 'tree', label: 'Tree map', icon: 'tree' },
+  { id: 'my-day', label: 'My day', icon: 'day' },
+  { id: 'board', label: 'Open board', icon: 'board' },
+];
+const viewFromHash = (hash: string): View => (hash === '#my-day' ? 'my-day' : hash === '#board' ? 'board' : 'tree');
 
 function initials(name: string): string {
   return name
@@ -52,10 +62,26 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   }, [toast]);
   const close = useCallback(() => setDialog(null), []);
 
+  // Each view has its own link (#my-day, #board), so the back button and shared links work.
+  const [view, setView] = useState<View>('tree');
+  useEffect(() => {
+    const sync = () => setView(viewFromHash(window.location.hash));
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  const go = (v: View) => {
+    window.location.hash = v;
+  };
+
   // Show only what this person is allowed to see.
   const visible = useMemo(() => visibleNodeIds(me, space, snapshot.nodes), [me, space, snapshot.nodes]);
   const nodes = useMemo(() => snapshot.nodes.filter((n) => visible.has(n.id)), [snapshot.nodes, visible]);
   const tasks = useMemo(() => snapshot.tasks.filter((t) => visible.has(t.nodeId)), [snapshot.tasks, visible]);
+  // My day and the open board also need tasks in teams this person's tree does not show.
+  const readable = useMemo(() => readableTasks(snapshot), [snapshot]);
+  const dayCount = useMemo(() => myDay(readable, snapshot.me.id, snapshot.today).reduce((n, g) => n + g.tasks.length, 0), [readable, snapshot.me.id, snapshot.today]);
+  const boardCount = useMemo(() => openBoard(readable).length, [readable]);
   const deps = useMemo(
     () => snapshot.deps.filter((d) => visible.has(d.nodeId) && visible.has(d.waitsOnNodeId)),
     [snapshot.deps, visible],
@@ -98,9 +124,11 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
         <span className="logo" aria-hidden="true">
           S
         </span>
-        <a href="#tree" aria-current="page" title="Tree map">
-          <Icon name="tree" label="Tree map" />
-        </a>
+        {VIEWS.map((v) => (
+          <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined} title={v.label}>
+            <Icon name={v.icon} label={v.label} />
+          </a>
+        ))}
         <Link href={backHref} title={backLabel}>
           <Icon name={snapshot.demo ? 'home' : 'spaces'} label={backLabel} />
         </Link>
@@ -163,13 +191,23 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
           </div>
         </header>
 
-        <div className={`work${hasTeams ? '' : ' noDetail'}`}>
-          <main className="main" id="tree">
+        <div className={`work${hasTeams && view === 'tree' ? '' : ' noDetail'}`}>
+          <main className="main">
+            <nav className="tabs" aria-label="Views">
+              {VIEWS.map((v) => (
+                <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
+                  <Icon name={v.icon} size={18} />
+                  {v.label}
+                  {v.id === 'my-day' && <span className="count">{dayCount}</span>}
+                  {v.id === 'board' && <span className="count">{boardCount}</span>}
+                </a>
+              ))}
+            </nav>
             <div className="viewHead">
-              <h2>Tree map</h2>
+              <h2>{VIEWS.find((v) => v.id === view)?.label}</h2>
               {snapshot.demo && <span className="tag">Sample data</span>}
               <div className="viewTools">
-                {canAddTeam && hasTeams && (
+                {canAddTeam && hasTeams && view === 'tree' && (
                   <button type="button" className="button small" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
                     <Icon name="plus" size={16} />
                     Add team
@@ -202,7 +240,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                   </label>
                 )}
               </div>
-              {hasTeams && (
+              {hasTeams && view === 'tree' && (
                 <ul className="legend" aria-label="Legend">
                   <li>
                     <span className="ticks">
@@ -239,9 +277,11 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
               )}
             </div>
 
-            {!snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
+            {view === 'tree' && !snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
+            {view === 'my-day' && <MyDay tasks={readable} onBoard={() => go('board')} />}
+            {view === 'board' && <OpenBoard tasks={readable} />}
 
-            {!hasTeams && (
+            {view === 'tree' && !hasTeams && (
               <section className="empty">
                 <h3>No teams yet</h3>
                 <p>
@@ -260,7 +300,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
               </section>
             )}
 
-            {hasTeams && (
+            {view === 'tree' && hasTeams && (
               <>
                 <section className="treeWide" aria-label="Tree map">
                   <TreeMap
@@ -280,7 +320,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             )}
           </main>
 
-          {hasTeams && (
+          {hasTeams && view === 'tree' && (
             <aside className="detailPane" aria-label="Details" ref={detailRef}>
               <DetailPanel
                 spaceName={space.name}
@@ -299,7 +339,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     </div>
     {dialog?.kind === 'addNode' && <AddNodeDialog parentId={dialog.parentId} onClose={close} />}
     {dialog?.kind === 'editNode' && <EditNodeDialog nodeId={dialog.nodeId} onClose={close} />}
-    {dialog?.kind === 'addTask' && <TaskDialog nodeId={dialog.nodeId} onClose={close} />}
+    {dialog?.kind === 'addTask' && <TaskDialog nodeId={dialog.nodeId} openBoard={dialog.openBoard} onClose={close} />}
     {dialog?.kind === 'task' && <TaskDialog taskId={dialog.taskId} onClose={close} />}
     {dialog?.kind === 'settings' && <SettingsDialog onClose={close} />}
     {dialog?.kind === 'people' && <PeopleDialog onClose={close} />}
