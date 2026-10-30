@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { dueShort } from '@/lib/format';
 import type { Task } from '@/lib/types';
 import { FLAG_HINT, FLAG_LABEL, HISTORY_WEEKS, type LoadGroup, type PersonLoad, SIZE_POINTS, workload } from '@/lib/workload';
+import { csvName, download, workloadCsv } from '@/lib/csv';
 import { useEdit } from './edit/EditContext';
 import { ROLE_LABEL } from './edit/labels';
 import { Icon } from './Icon';
@@ -120,6 +121,12 @@ export function WorkloadView({ tasks }: { tasks: Task[] }) {
           average. Bars on the right show tasks finished in each of the last {HISTORY_WEEKS} weeks. People are compared only within their own team, and
           only in teams of three or more.
         </p>
+        <div className="buttonRow">
+          <button type="button" className="button small secondary" onClick={() => download(csvName(snapshot.space.name, 'workload', today), workloadCsv(groups))}>
+            <Icon name="download" size={16} />
+            Export CSV
+          </button>
+        </div>
         <p className="mono loadSummary">
           {flagged === 0 ? 'Nothing stands out right now.' : `${flagged} ${flagged === 1 ? 'person stands' : 'people stand'} out. Tap anyone to see their open tasks.`}
         </p>

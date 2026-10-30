@@ -62,6 +62,13 @@ const PATHS = {
     </>
   ),
   load: <path d="M3.4 16.6h13.2M5.4 16.6V9.8M10 16.6V4.2M14.6 16.6v-4.4" />,
+  theme: (
+    <>
+      <circle cx="10" cy="10" r="6.6" />
+      <path d="M10 3.4v13.2A6.6 6.6 0 0 0 10 3.4z" fill="currentColor" />
+    </>
+  ),
+  download: <path d="M10 3.4v9.4M6.2 9 10 12.8 13.8 9M3.8 16.4h12.4" />,
   bell: <path d="M5 13.8V9a5 5 0 0 1 10 0v4.8l1.4 1.6H3.6zM8.2 17.4a1.9 1.9 0 0 0 3.6 0" />,
   chat: <path d="M3.4 4.4h13.2v9.2H9.2l-3.8 3v-3h-2z" />,
   list: <path d="M7.6 5.4h9M7.6 10h9M7.6 14.6h9M3.6 5.4h.1M3.6 10h.1M3.6 14.6h.1" />,

@@ -29,7 +29,9 @@ import { useDirect } from './dm/useDirect';
 import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
+import { ThemeSwitch } from './ThemeSwitch';
 import { canSeeWorkload } from '@/lib/workload';
+import { csvName, download, tasksCsv } from '@/lib/csv';
 
 interface Props {
   snapshot: SpaceSnapshot;
@@ -154,6 +156,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
         <Link href={backHref} title={backLabel}>
           <Icon name={snapshot.demo ? 'home' : 'spaces'} label={backLabel} />
         </Link>
+        <ThemeSwitch compact />
         <span className="avatar" title={`${me.name}, ${me.role.replace('_', '-')}`}>
           {initials(me.name)}
         </span>
@@ -250,6 +253,17 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                   <button type="button" className="button small" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
                     <Icon name="plus" size={16} />
                     Add team
+                  </button>
+                )}
+                {hasTeams && (view === 'tree' || view === 'board' || view === 'my-day') && (
+                  <button
+                    type="button"
+                    className="button small secondary"
+                    onClick={() => download(csvName(space.name, 'tasks', today), tasksCsv(readable, snapshot.nodes, members))}
+                    title="Every task you can see, as a spreadsheet"
+                  >
+                    <Icon name="download" size={16} />
+                    Export CSV
                   </button>
                 )}
                 {coordinator && (

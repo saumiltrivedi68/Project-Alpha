@@ -892,6 +892,11 @@ input::placeholder {
   font: 600 var(--fs-lg) var(--sans);
 }
 .pageTop .end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2) var(--s3);
   margin-left: auto;
 }
 .page h1 {
@@ -3136,6 +3141,51 @@ input[type='date'] {
 }
 @media (pointer: coarse), (max-width: 1023px) {
   .dmLine .unsend {
+    min-height: var(--tap);
+  }
+}
+
+/* ---------- theme switch ---------- */
+.themeSwitch {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.themeSwitch button {
+  min-height: 36px;
+  padding: 0 10px;
+  font: 500 12px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.themeSwitch button + button {
+  border-left: 1px solid var(--line-strong);
+}
+.themeSwitch button[aria-checked='true'] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.rail .themeStep {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin-top: auto;
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.rail .themeStep:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+.rail .themeStep + .avatar {
+  margin-top: var(--s1);
+}
+@media (pointer: coarse), (max-width: 1023px) {
+  .themeSwitch button {
     min-height: var(--tap);
   }
 }
