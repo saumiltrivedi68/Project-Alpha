@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Icon } from '@/components/Icon';
+import { PageTop } from '@/components/PageTop';
 import { supabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/server';
 import { createSpaceAction, joinSpaceAction } from './actions';
@@ -43,42 +45,46 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
 
   return (
     <main className="page">
-      <header className="pageHeader">
-        <h1>Your spaces</h1>
+      <PageTop>
         <form action="/auth/signout" method="post">
           <button type="submit" className="button secondary">
+            <Icon name="logout" size={18} />
             Sign out
           </button>
         </form>
-      </header>
+      </PageTop>
+      <h1>Your spaces</h1>
 
       {error && ERRORS[error] && <p className="errorText">{ERRORS[error]}</p>}
       {loadError && <p className="errorText">Could not load your spaces. Please refresh.</p>}
 
       {spaces.length === 0 && !loadError ? (
-        <p className="muted">You are not in any space yet. Create one, or join with an invite link.</p>
+        <p className="lede">You are not in any space yet. Create one for your fest or project, or paste an invite link.</p>
       ) : (
-        <ul className="spaceList">
+        <ul className="spaceList panel">
           {spaces.map(({ role, space }) => (
             <li key={space.id}>
               <Link href={`/spaces/${space.id}`}>
                 <strong>{space.name}</strong>
-                <span className="muted">
+                <span className="label">
                   {role === 'coordinator' ? 'Coordinator' : role === 'head' ? 'Head' : role === 'sub_head' ? 'Sub-head' : 'Member'}
                   {space.event_date ? ` · ${space.event_date}` : ''}
                 </span>
+                <Icon name="chevR" size={18} />
               </Link>
             </li>
           ))}
         </ul>
       )}
 
-      <section className="card">
-        <h2>Create a space</h2>
-        <form action={createSpaceAction} className="stack">
+      <section className="panel">
+        <div className="panelHead">
+          <h2>Create a space</h2>
+        </div>
+        <form action={createSpaceAction} className="form">
           <label>
             Name
-            <input name="name" required maxLength={120} placeholder="Antaragni 2026" />
+            <input name="name" required maxLength={120} placeholder="Antaragni '26" />
           </label>
           <label>
             Event date (optional)
@@ -90,9 +96,11 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
         </form>
       </section>
 
-      <section className="card">
-        <h2>Join with an invite</h2>
-        <form action={joinSpaceAction} className="stack">
+      <section className="panel">
+        <div className="panelHead">
+          <h2>Join with an invite</h2>
+        </div>
+        <form action={joinSpaceAction} className="form">
           <label>
             Invite link or code
             <input name="code" required placeholder="Paste it here" autoComplete="off" />

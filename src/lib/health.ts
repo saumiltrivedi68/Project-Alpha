@@ -35,6 +35,28 @@ export function taskHealth(
   return 'ok';
 }
 
+/**
+ * How a set of tasks splits up, each task counted once: blocked wins over
+ * overdue, and overdue means late and not blocked.
+ */
+export interface TaskMix {
+  done: number;
+  blocked: number;
+  overdue: number;
+  open: number;
+}
+
+export function emptyMix(): TaskMix {
+  return { done: 0, blocked: 0, overdue: 0, open: 0 };
+}
+
+export function mixOf(task: Task, today: string): keyof TaskMix {
+  if (task.status === 'done') return 'done';
+  if (task.status === 'blocked') return 'blocked';
+  if (task.dueAt && daysUntil(task.dueAt, today) < 0) return 'overdue';
+  return 'open';
+}
+
 export interface NodeSummary {
   id: string;
   /** Health after rolling up children and applying dependencies. */
@@ -47,6 +69,8 @@ export interface NodeSummary {
   blocked: number;
   /** Ids of nodes this one waits on. */
   waitingOn: string[];
+  /** Every task here and below, split by state. */
+  mix: TaskMix;
 }
 
 /**
@@ -98,7 +122,9 @@ export function rollUp(
       let done = 0;
       let overdue = 0;
       let blocked = 0;
+      const mix = emptyMix();
       for (const t of own) {
+        mix[mixOf(t, today)] += 1;
         if (t.status === 'done') done += 1;
         if (t.status === 'blocked') blocked += 1;
         if (t.status !== 'done' && t.dueAt && daysUntil(t.dueAt, today) < 0) overdue += 1;
@@ -116,6 +142,7 @@ export function rollUp(
         overdue,
         blocked,
         waitingOn: waitingOn.get(node.id) ?? [],
+        mix,
       };
 
       const nextPath = new Set(path).add(node.id);
@@ -127,6 +154,7 @@ export function rollUp(
         summary.total += c.total;
         summary.overdue += c.overdue;
         summary.blocked += c.blocked;
+        for (const k of Object.keys(mix) as (keyof TaskMix)[]) mix[k] += c.mix[k];
       }
       out.set(node.id, summary);
       return summary;

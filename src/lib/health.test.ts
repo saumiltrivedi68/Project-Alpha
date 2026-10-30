@@ -103,6 +103,20 @@ describe('rollUp', () => {
     expect(top).toMatchObject({ done: 2, total: 4, overdue: 1, blocked: 1 });
   });
 
+  it('splits tasks by state, counting a late blocked task once, as blocked', () => {
+    const tasks = [
+      task({ nodeId: 'a', status: 'done', dueAt: '2026-10-01' }),
+      task({ nodeId: 'a', status: 'blocked', dueAt: '2026-10-20' }),
+      task({ nodeId: 'b', status: 'doing', dueAt: '2026-10-29' }),
+      task({ nodeId: 'b', status: 'todo', dueAt: '2026-11-20' }),
+      task({ nodeId: 'b', status: 'todo' }),
+    ];
+    const r = rollUp(nodes, tasks, [], TODAY);
+    expect(r.get('a')?.mix).toEqual({ done: 1, blocked: 1, overdue: 0, open: 0 });
+    expect(r.get('b')?.mix).toEqual({ done: 0, blocked: 0, overdue: 1, open: 2 });
+    expect(r.get('event-team')?.mix).toEqual({ done: 1, blocked: 1, overdue: 1, open: 2 });
+  });
+
   it('reports ok for a node with only finished work', () => {
     const tasks = [task({ nodeId: 'a', status: 'done', dueAt: '2026-10-01' })];
     expect(rollUp(nodes, tasks, [], TODAY).get('a')?.health).toBe('ok');

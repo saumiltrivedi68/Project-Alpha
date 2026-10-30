@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutTree, ROOT_ID, routeDependency } from './layout';
+import { columnX, L, layoutTree, routeDependency } from './layout';
 import { descendantIds, flattenBranch, indexTree, pathTo } from './tree';
 import type { TreeNode } from './types';
 
@@ -49,61 +49,72 @@ describe('tree helpers', () => {
 describe('layoutTree', () => {
   const layout = layoutTree(nodes);
 
-  it('sizes the canvas to the number of teams and centres the event node', () => {
-    expect(layout.width).toBe(888);
-    expect(layout.root).toMatchObject({ x: 334, y: 28, w: 220, h: 64 });
+  it('sizes the canvas to the number of teams', () => {
+    expect(layout.width).toBe(8 + 5 * 170 - 16 + 8);
+    expect(columnX(0)).toBe(8);
+    expect(columnX(3)).toBe(518);
   });
 
-  it('puts one team per column', () => {
+  it('puts one team per column, along the top', () => {
     const team = (id: string) => layout.byId.get(id)!;
-    expect(team('t0')).toMatchObject({ x: 32, y: 148, kind: 'team', col: 0 });
-    expect(team('t1').x).toBe(200);
-    expect(team('t4').x).toBe(704);
+    expect(team('t0')).toMatchObject({ x: 8, y: 0, w: 154, h: 108, kind: 'team', col: 0 });
+    expect(team('t1').x).toBe(178);
+    expect(team('t4').x).toBe(688);
   });
 
   it('stacks what is below a team under it', () => {
     const kid = (id: string) => layout.byId.get(id)!;
-    expect(kid('t0k0')).toMatchObject({ x: 56, y: 260, w: 128, h: 56, kind: 'child', col: 0 });
-    expect(kid('t0k1').y).toBe(328);
-    expect(kid('t0k3').y).toBe(464);
+    expect(kid('t0k0')).toMatchObject({ x: 20, y: 118, w: 142, h: 60, kind: 'child', col: 0 });
+    expect(kid('t0k1').y).toBe(184);
+    expect(kid('t0k3').y).toBe(316);
   });
 
   it('is tall enough for the longest column', () => {
-    expect(layout.height).toBe(464 + 56 + 12);
+    expect(layout.height).toBe(316 + 60 + 16);
+    expect(layout.lanes).toEqual([]);
+  });
+
+  it('adds one lane per dependency below the deepest column', () => {
+    const withLanes = layoutTree(nodes, 2);
+    expect(withLanes.lanes).toEqual([394, 418]);
+    expect(withLanes.height).toBe(418 + 24 + 16);
   });
 
   it('indents deeper levels', () => {
     const deep = layoutTree([n('t', null), n('a', 't'), n('a1', 'a')]);
     const a = deep.byId.get('a')!;
     const a1 = deep.byId.get('a1')!;
-    expect(a1.x).toBe(a.x + 16);
-    expect(a1.w).toBe(a.w - 16);
+    expect(a1.x).toBe(a.x + 12);
+    expect(a1.w).toBe(a.w - 12);
     expect(a1.depth).toBe(3);
   });
 
   it('copes with an empty tree', () => {
     const empty = layoutTree([]);
     expect(empty.boxes).toHaveLength(0);
-    expect(empty.byId.get(ROOT_ID)).toBeDefined();
     expect(empty.width).toBeGreaterThan(0);
   });
 });
 
 describe('routeDependency', () => {
-  const layout = layoutTree(nodes);
+  const layout = layoutTree(nodes, 1);
   const box = (id: string) => layout.byId.get(id)!;
+  const lane = layout.lanes[0];
 
-  it('draws a straight arrow between neighbouring columns on the same row', () => {
-    expect(routeDependency(box('t1k0'), box('t0k0'))).toBe('M 224 304 H 204 V 304 H 184');
-    expect(routeDependency(box('t0k1'), box('t1k1'))).toBe('M 184 372 H 204 V 372 H 224');
+  it('runs through the gutters and the lane, not across other columns', () => {
+    // From column 1 back to column 0: out of the right gutter of column 1, down,
+    // across under the tree, up the left gutter of column 0, into the box.
+    expect(routeDependency(box('t1k0'), box('t0k0'), lane)).toBe('M 332 164 H 340 V 394 H 0 V 164 H 20');
   });
 
-  it('steps through the gutter when the rows differ', () => {
-    expect(routeDependency(box('t1k1'), box('t2k1'))).toBe('M 352 372 H 372 V 372 H 392');
-    expect(routeDependency(box('t1k0'), box('t2k1'))).toBe('M 352 304 H 372 V 372 H 392');
+  it('goes the long way round within one column', () => {
+    expect(routeDependency(box('t0k0'), box('t0k2'), lane)).toBe('M 162 164 H 170 V 394 H 0 V 296 H 20');
   });
 
-  it('routes within one column down the right-hand side', () => {
-    expect(routeDependency(box('t0k0'), box('t0k2'))).toBe('M 184 304 H 198 V 440 H 184');
+  it('never has a horizontal run above the lanes wider than a gutter', () => {
+    const d = routeDependency(box('t0k1'), box('t4k3'), lane);
+    const [, , , , outX, , , , inX] = d.split(' ');
+    expect(Number(outX) - (box('t0k1').x + box('t0k1').w)).toBeLessThanOrEqual(16);
+    expect(box('t4k3').x - Number(inX)).toBeLessThanOrEqual(L.kidInset + L.gutter);
   });
 });

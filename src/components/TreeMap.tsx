@@ -2,39 +2,46 @@
 
 import { useMemo } from 'react';
 import type { NodeSummary } from '@/lib/health';
-import { layoutTree, ROOT_ID, routeDependency } from '@/lib/layout';
+import { columnX, layoutTree, routeDependency } from '@/lib/layout';
 import type { Health, NodeDependency, TreeNode } from '@/lib/types';
-import { HEALTH_LABEL, StatusMark } from './StatusMark';
+import { HEALTH_LABEL, Shape, StatusMark } from './StatusMark';
+import { Ticks } from './Ticks';
 
 interface Props {
-  title: string;
   nodes: TreeNode[];
   summaries: Map<string, NodeSummary>;
   deps: NodeDependency[];
-  rootHealth: Health;
+  memberName: Map<string, string>;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
 const HEALTHS: Health[] = ['ok', 'risk', 'blocked'];
 
-export function TreeMap({ title, nodes, summaries, deps, rootHealth, selectedId, onSelect }: Props) {
-  const layout = useMemo(() => layoutTree(nodes), [nodes]);
+export function TreeMap({ nodes, summaries, deps, memberName, selectedId, onSelect }: Props) {
+  const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const layout = useMemo(() => layoutTree(nodes, deps.length), [nodes, deps.length]);
 
-  const arrows = useMemo(() => {
-    const out: { id: string; d: string; health: Health }[] = [];
-    for (const dep of deps) {
-      const blocker = layout.byId.get(dep.waitsOnNodeId);
-      const waiter = layout.byId.get(dep.nodeId);
-      if (!blocker || !waiter) continue;
-      out.push({
-        id: dep.id,
-        d: routeDependency(blocker, waiter),
-        health: summaries.get(dep.waitsOnNodeId)?.health ?? 'ok',
-      });
-    }
-    return out;
-  }, [deps, layout, summaries]);
+  const arrows = useMemo(
+    () =>
+      deps.flatMap((dep, i) => {
+        const blocker = layout.byId.get(dep.waitsOnNodeId);
+        const waiter = layout.byId.get(dep.nodeId);
+        if (!blocker || !waiter) return [];
+        const lane = layout.lanes[i];
+        return [
+          {
+            id: dep.id,
+            d: routeDependency(blocker, waiter, lane),
+            health: summaries.get(dep.waitsOnNodeId)?.health ?? 'ok',
+            label: `${byId.get(dep.nodeId)?.name ?? ''} waits on ${byId.get(dep.waitsOnNodeId)?.name ?? ''}`,
+            labelX: Math.min(columnX(blocker.col), columnX(waiter.col)) + 4,
+            labelY: lane + 13,
+          },
+        ];
+      }),
+    [deps, layout, summaries, byId],
+  );
 
   return (
     <div className="treeScroll">
@@ -42,16 +49,7 @@ export function TreeMap({ title, nodes, summaries, deps, rootHealth, selectedId,
         <svg className="treeLines" width={layout.width} height={layout.height} aria-hidden="true">
           <defs>
             {HEALTHS.map((h) => (
-              <marker
-                key={h}
-                id={`arrow-${h}`}
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
+              <marker key={h} id={`arrow-${h}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                 <path d="M0 0 L10 5 L0 10 z" className={`arrowFill ${h}`} />
               </marker>
             ))}
@@ -60,49 +58,67 @@ export function TreeMap({ title, nodes, summaries, deps, rootHealth, selectedId,
             <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} className="connector" />
           ))}
           {arrows.map((a) => (
-            <path key={a.id} d={a.d} className={`dep ${a.health}`} markerEnd={`url(#arrow-${a.health})`} />
+            <g key={a.id}>
+              <path d={a.d} className={`dep ${a.health}`} markerEnd={`url(#arrow-${a.health})`} />
+              <text x={a.labelX} y={a.labelY} className="laneLabel">
+                {a.label}
+              </text>
+            </g>
           ))}
         </svg>
 
-        <div
-          className="node root"
-          style={{ left: layout.root.x, top: layout.root.y, width: layout.root.w, height: layout.root.h }}
-          data-id={ROOT_ID}
-        >
-          <div className="rootName">{title}</div>
-          <div className={`rootStatus ${rootHealth}`}>
-            <span className="shape" aria-hidden="true" />
-            {HEALTH_LABEL[rootHealth]}: worst of {layout.boxes.filter((b) => b.kind === 'team').length} teams
-          </div>
-        </div>
-
         {layout.boxes.map((box) => {
-          const node = nodes.find((n) => n.id === box.id);
-          const summary = summaries.get(box.id);
-          if (!node || !summary) return null;
+          const node = byId.get(box.id);
+          const s = summaries.get(box.id);
+          if (!node || !s) return null;
           const selected = box.id === selectedId;
-          const pct = summary.total === 0 ? 0 : Math.round((100 * summary.done) / summary.total);
+          const style = { left: box.x, top: box.y, width: box.w, height: box.h };
+          const fraction = `${s.done} of ${s.total} tasks done`;
+          if (box.kind === 'team') {
+            const head = node.headMemberId ? memberName.get(node.headMemberId) : null;
+            return (
+              <button
+                key={box.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelect(box.id)}
+                className={`node team ${s.health}${selected ? ' selected' : ''}`}
+                style={style}
+              >
+                <span className="nodeName">{node.name}</span>
+                <span className="nodeHead">{head ?? 'No head yet'}</span>
+                <span className="nodeRow">
+                  <StatusMark health={s.health} />
+                  <span className="frac mono" aria-label={fraction}>
+                    {s.done}/{s.total}
+                  </span>
+                </span>
+                <Ticks mix={s.mix} max={Math.floor((box.w - 20) / 9) * 2} />
+              </button>
+            );
+          }
           return (
             <button
               key={box.id}
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect(box.id)}
-              className={`node ${box.kind} ${summary.health}${selected ? ' selected' : ''}`}
-              style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
+              className={`node child ${s.health}${selected ? ' selected' : ''}`}
+              style={style}
             >
-              <span className="nodeName">{node.name}</span>
-              <StatusMark health={summary.health} />
-              {box.kind === 'team' && (
-                <>
-                  <span className="nodeCount">
-                    {summary.done} of {summary.total} done
-                  </span>
-                  <span className="bar" aria-hidden="true">
-                    <span className={`barFill ${summary.health}`} style={{ width: `${pct}%` }} />
-                  </span>
-                </>
-              )}
+              <span className="kidTop">
+                <Shape health={s.health} />
+                <span className="nodeName">
+                  {node.name}
+                  <span className="sr-only">, {HEALTH_LABEL[s.health]}</span>
+                </span>
+              </span>
+              <span className="kidBottom">
+                <Ticks mix={s.mix} small max={Math.floor((box.w - 60) / 7)} />
+                <span className="frac mono" aria-label={fraction}>
+                  {s.done}/{s.total}
+                </span>
+              </span>
             </button>
           );
         })}

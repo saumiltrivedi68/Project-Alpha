@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { SpaceView } from '@/components/SpaceView';
 import { supabaseEnv } from '@/lib/supabase/env';
@@ -23,12 +22,5 @@ export default async function SpacePage({ params }: { params: Promise<{ id: stri
   const snapshot = await loadSnapshot(supabase, id, auth.user.id, today);
   if (!snapshot) notFound();
 
-  return (
-    <>
-      <nav className="backBar">
-        <Link href="/spaces">← All spaces</Link>
-      </nav>
-      <SpaceView snapshot={snapshot} />
-    </>
-  );
+  return <SpaceView snapshot={snapshot} backHref="/spaces" backLabel="All spaces" />;
 }

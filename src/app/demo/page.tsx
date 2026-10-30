@@ -8,5 +8,5 @@ export const metadata = { title: 'Demo, Sangam' };
 
 export default function DemoPage() {
   const today = new Date().toISOString().slice(0, 10);
-  return <SpaceView snapshot={demoSnapshot(today)} />;
+  return <SpaceView snapshot={demoSnapshot(today)} backHref="/" backLabel="Home" />;
 }

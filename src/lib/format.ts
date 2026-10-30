@@ -18,3 +18,11 @@ export function countdownLabel(eventDate: string | null, today: string): string 
   if (left === 0) return 'Event day';
   return `T-${left} ${left === 1 ? 'day' : 'days'}`;
 }
+
+/** Compact due date for dense rows: "-3d", "today", "+2d". Pair it with dueLabel for screen readers. */
+export function dueShort(dueAt: string | null, today: string): string {
+  if (!dueAt) return '—';
+  const left = daysUntil(dueAt, today);
+  if (left === 0) return 'today';
+  return left < 0 ? `−${-left}d` : `+${left}d`;
+}

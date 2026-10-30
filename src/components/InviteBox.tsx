@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Icon } from './Icon';
 
 /** Shows the invite link for a space, with a copy button. */
 export function InviteBox({ code }: { code: string }) {
@@ -18,14 +19,15 @@ export function InviteBox({ code }: { code: string }) {
   }
 
   return (
-    <section className="inviteBox" aria-label="Invite people">
+    <section className="panel invite" aria-label="Invite people">
       <div>
         <strong>Invite people</strong>
-        <p className="muted">Anyone with this link can join as a member. You then place them in a team.</p>
+        <p>Anyone with this link joins as a member. You then place them in a team.</p>
       </div>
       <div className="inviteRow">
         <input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
         <button type="button" className="button secondary" onClick={copy}>
+          <Icon name={copied ? 'check' : 'copy'} size={18} />
           {copied ? 'Copied' : 'Copy link'}
         </button>
       </div>

@@ -3,22 +3,21 @@ import type { TreeNode } from './types';
 
 /** Fixed measurements, in pixels, for the laptop tree map. */
 export const L = {
-  margin: 24,
-  colW: 168,
-  teamOffset: 8,
-  teamW: 152,
-  teamH: 88,
-  kidW: 128,
-  kidH: 56,
-  kidPitch: 68,
-  kidTop: 24,
-  indent: 16,
-  rootW: 220,
-  rootH: 64,
-  rootTop: 28,
-  stem: 28,
-  busToTeam: 28,
-  bottomPad: 12,
+  margin: 8,
+  /** Column pitch: one team box plus the gutter after it. */
+  colW: 170,
+  gutter: 16,
+  teamH: 108,
+  /** Where the sub-teams start, measured in from the column's left edge. */
+  kidInset: 12,
+  indent: 12,
+  kidH: 60,
+  kidPitch: 66,
+  kidTop: 10,
+  /** First "waits on" lane, below the deepest column. */
+  laneTop: 18,
+  lanePitch: 24,
+  bottomPad: 16,
 } as const;
 
 export interface Box {
@@ -27,10 +26,10 @@ export interface Box {
   y: number;
   w: number;
   h: number;
-  kind: 'root' | 'team' | 'child';
-  /** 0 for the event, 1 for a team, 2 and up for what is below. */
+  kind: 'team' | 'child';
+  /** 1 for a team, 2 and up for what is below. */
   depth: number;
-  /** Column index, -1 for the event node. */
+  /** Column index. */
   col: number;
 }
 
@@ -44,106 +43,71 @@ export interface Segment {
 export interface TreeLayout {
   width: number;
   height: number;
-  root: Box;
   boxes: Box[];
   byId: Map<string, Box>;
+  /** Spine and ticks joining each team to what is below it. */
   segments: Segment[];
+  /** y of each "waits on" lane, top to bottom. */
+  lanes: number[];
 }
 
-export const ROOT_ID = '__root__';
+const teamW = L.colW - L.gutter;
+
+/** Left edge of a column. */
+export function columnX(col: number): number {
+  return L.margin + col * L.colW;
+}
 
 /**
  * Lays the tree out as one column per top-level team. Everything below a team
- * is stacked under it in reading order, indented by depth, joined to a spine.
+ * is stacked under it in reading order, indented by depth and joined to a
+ * spine. Below the columns sits one lane per dependency for its arrow.
  */
-export function layoutTree(nodes: TreeNode[]): TreeLayout {
+export function layoutTree(nodes: TreeNode[], laneCount = 0): TreeLayout {
   const { roots } = indexTree(nodes);
-  const count = Math.max(roots.length, 1);
-  const width = Math.max(L.margin * 2 + count * L.colW, L.rootW + L.margin * 2);
-
-  const root: Box = {
-    id: ROOT_ID,
-    x: Math.round((width - L.rootW) / 2),
-    y: L.rootTop,
-    w: L.rootW,
-    h: L.rootH,
-    kind: 'root',
-    depth: 0,
-    col: -1,
-  };
-  const busY = L.rootTop + L.rootH + L.stem;
-  const teamY = busY + L.busToTeam;
-
   const boxes: Box[] = [];
   const segments: Segment[] = [];
-  const rootCx = root.x + root.w / 2;
-  segments.push({ x1: rootCx, y1: root.y + root.h, x2: rootCx, y2: busY });
-
-  let bottom = root.y + root.h;
-  const centres: number[] = [];
+  let bottom = 0;
 
   roots.forEach((team, col) => {
-    const x = L.margin + L.teamOffset + col * L.colW;
-    boxes.push({ id: team.id, x, y: teamY, w: L.teamW, h: L.teamH, kind: 'team', depth: 1, col });
-    const cx = x + L.teamW / 2;
-    centres.push(cx);
-    segments.push({ x1: cx, y1: busY, x2: cx, y2: teamY });
-    bottom = Math.max(bottom, teamY + L.teamH);
+    const x = columnX(col);
+    boxes.push({ id: team.id, x, y: 0, w: teamW, h: L.teamH, kind: 'team', depth: 1, col });
+    bottom = Math.max(bottom, L.teamH);
 
-    const spineX = x + 10;
+    const spineX = x + L.kidInset / 2;
     let lastTick: number | null = null;
     flattenBranch(nodes, team.id).forEach(({ node, depth }, row) => {
       const indent = (depth - 1) * L.indent;
-      const kx = x + 24 + indent;
-      const kw = Math.max(L.kidW - indent, 96);
-      const ky = teamY + L.teamH + L.kidTop + row * L.kidPitch;
-      boxes.push({ id: node.id, x: kx, y: ky, w: kw, h: L.kidH, kind: 'child', depth: depth + 1, col });
+      const kx = x + L.kidInset + indent;
+      const ky = L.teamH + L.kidTop + row * L.kidPitch;
+      boxes.push({ id: node.id, x: kx, y: ky, w: teamW - L.kidInset - indent, h: L.kidH, kind: 'child', depth: depth + 1, col });
       const cy = ky + L.kidH / 2;
       segments.push({ x1: spineX, y1: cy, x2: kx, y2: cy });
       lastTick = cy;
       bottom = Math.max(bottom, ky + L.kidH);
     });
     if (lastTick !== null) {
-      segments.push({ x1: spineX, y1: teamY + L.teamH, x2: spineX, y2: lastTick });
+      segments.push({ x1: spineX, y1: L.teamH, x2: spineX, y2: lastTick });
     }
   });
 
-  if (centres.length > 1) {
-    segments.push({ x1: centres[0], y1: busY, x2: centres[centres.length - 1], y2: busY });
-  }
-
-  const all = [root, ...boxes];
-  return {
-    width,
-    height: bottom + L.bottomPad,
-    root,
-    boxes,
-    byId: new Map(all.map((b) => [b.id, b])),
-    segments,
-  };
+  const lanes = Array.from({ length: laneCount }, (_, i) => bottom + L.laneTop + i * L.lanePitch);
+  const width = L.margin * 2 + Math.max(roots.length, 1) * L.colW - L.gutter;
+  const height = (lanes.length ? lanes[lanes.length - 1] + L.lanePitch : bottom) + L.bottomPad;
+  return { width, height, boxes, byId: new Map(boxes.map((b) => [b.id, b])), segments, lanes };
 }
 
 /**
- * SVG path for a "waits on" arrow, drawn from the node being waited on to the
- * node that waits. It runs through the gutter beside the waiting node and
- * ends on its edge, so an arrowhead marker points at the one that is stuck.
+ * SVG path for a "waits on" arrow, from the node being waited on to the node
+ * that waits. It leaves the blocker's right edge into the gutter beside its
+ * column, drops to its own lane under the tree, crosses, climbs the gutter to
+ * the left of the waiting node's column and ends on its left edge. Gutters
+ * and lanes hold no boxes, so the arrow never crosses one.
  */
-export function routeDependency(blocker: Box, waiter: Box): string {
-  const by = blocker.y + blocker.h - 12;
-  const wy = waiter.y + waiter.h - 12;
-  if (blocker.col === waiter.col) {
-    const sx = blocker.x + blocker.w;
-    const ex = waiter.x + waiter.w;
-    const gx = Math.max(sx, ex) + 14;
-    return `M ${sx} ${by} H ${gx} V ${wy} H ${ex}`;
-  }
-  if (blocker.col < waiter.col) {
-    const sx = blocker.x + blocker.w;
-    const gx = waiter.x - 20;
-    return `M ${sx} ${by} H ${gx} V ${wy} H ${waiter.x}`;
-  }
-  const sx = blocker.x;
-  const ex = waiter.x + waiter.w;
-  const gx = ex + 20;
-  return `M ${sx} ${by} H ${gx} V ${wy} H ${ex}`;
+export function routeDependency(blocker: Box, waiter: Box, laneY: number): string {
+  const by = blocker.y + blocker.h - 14;
+  const wy = waiter.y + waiter.h - 14;
+  const outX = columnX(blocker.col) + teamW + L.gutter / 2;
+  const inX = columnX(waiter.col) - L.gutter / 2;
+  return `M ${blocker.x + blocker.w} ${by} H ${outX} V ${laneY} H ${inX} V ${wy} H ${waiter.x}`;
 }

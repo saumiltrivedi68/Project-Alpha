@@ -1,20 +1,41 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { countdownLabel } from '@/lib/format';
-import { needsAttention, rollUp, worst } from '@/lib/health';
+import { needsAttention, rollUp } from '@/lib/health';
 import { visibleNodeIds } from '@/lib/permissions';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { indexTree } from '@/lib/tree';
 import type { Health } from '@/lib/types';
 import { AttentionList } from './AttentionList';
 import { DetailPanel } from './DetailPanel';
+import { Icon } from './Icon';
 import { InviteBox } from './InviteBox';
 import { Outline } from './Outline';
-import { StatusMark } from './StatusMark';
+import { Shape } from './StatusMark';
 import { TreeMap } from './TreeMap';
 
-export function SpaceView({ snapshot }: { snapshot: SpaceSnapshot }) {
+interface Props {
+  snapshot: SpaceSnapshot;
+  /** Where "back" goes: the spaces list for a real space, the home page for the demo. */
+  backHref: string;
+  backLabel: string;
+}
+
+const DONE_SEGMENTS = 30;
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+export function SpaceView({ snapshot, backHref, backLabel }: Props) {
   const { space, me, members, today } = snapshot;
 
   // Show only what this person is allowed to see.
@@ -25,6 +46,7 @@ export function SpaceView({ snapshot }: { snapshot: SpaceSnapshot }) {
     () => snapshot.deps.filter((d) => visible.has(d.nodeId) && visible.has(d.waitsOnNodeId)),
     [snapshot.deps, visible],
   );
+  const memberName = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members]);
 
   const summaries = useMemo(() => rollUp(nodes, tasks, deps, today), [nodes, tasks, deps, today]);
   const attention = useMemo(() => needsAttention(tasks, today), [tasks, today]);
@@ -35,11 +57,7 @@ export function SpaceView({ snapshot }: { snapshot: SpaceSnapshot }) {
     for (const r of roots) c[summaries.get(r.id)?.health ?? 'ok'] += 1;
     return c;
   }, [roots, summaries]);
-
-  const rootHealth = useMemo(
-    () => roots.reduce<Health>((h, r) => worst(h, summaries.get(r.id)?.health ?? 'ok'), 'ok'),
-    [roots, summaries],
-  );
+  const doneCount = tasks.filter((t) => t.status === 'done').length;
 
   const [selectedId, setSelectedId] = useState<string | null>(() => attention[0]?.task.nodeId ?? roots[0]?.id ?? null);
   const selected = nodes.find((n) => n.id === selectedId) ?? null;
@@ -51,126 +69,172 @@ export function SpaceView({ snapshot }: { snapshot: SpaceSnapshot }) {
   const selectNode = (id: string) => {
     setSelectedId(id);
     if (window.matchMedia('(max-width: 1023px)').matches) {
-      requestAnimationFrame(() =>
-        detailRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        }),
-      );
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
     }
   };
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden="true" />
-          <span className="brandName">Sangam</span>
-        </div>
-        <h1 className="spaceName">{space.name}</h1>
-        {snapshot.demo && <span className="tag">Sample data</span>}
-        {countdown && <span className="countdown">{countdown}</span>}
-        <span className="grow" />
-        <span className="visibility">
-          <span className="muted">Tree visible to</span>{' '}
-          <strong>{space.treeVisibility === 'heads' ? 'Heads and coordinator' : 'Whole team'}</strong>
+    <div className="shell">
+      <nav className="rail" aria-label="Sangam">
+        <span className="logo" aria-hidden="true">
+          S
         </span>
-        <span className="avatar" title={`${me.name}, ${me.role}`}>
-          {me.name
-            .split(' ')
-            .filter(Boolean)
-            .map((p) => p[0])
-            .join('')
-            .slice(0, 2)}
+        <a href="#tree" aria-current="page" title="Tree map">
+          <Icon name="tree" label="Tree map" />
+        </a>
+        <Link href={backHref} title={backLabel}>
+          <Icon name={snapshot.demo ? 'home' : 'spaces'} label={backLabel} />
+        </Link>
+        <span className="avatar" title={`${me.name}, ${me.role.replace('_', '-')}`}>
+          {initials(me.name)}
         </span>
-      </header>
+      </nav>
 
-      <div className="body">
-        <main className="main">
-          <div className="summaryRow">
-            <h2 className="viewTitle">Tree map</h2>
-            {hasTeams && counts.blocked > 0 && (
-              <span className="chip blocked">
-                <StatusMark health="blocked" hideLabel />
-                {counts.blocked} {counts.blocked === 1 ? 'team' : 'teams'} blocked
-              </span>
-            )}
-            {hasTeams && counts.risk > 0 && (
-              <span className="chip risk">
-                <StatusMark health="risk" hideLabel />
-                {counts.risk} at risk
-              </span>
-            )}
-            {hasTeams && (
-              <span className="chip ok">
-                <StatusMark health="ok" hideLabel />
-                {counts.ok} on track
-              </span>
-            )}
+      <div className="shellBody">
+        <header className="strip">
+          <div className="cell back">
+            <Link href={backHref} aria-label={backLabel}>
+              <Icon name="back" size={22} />
+            </Link>
           </div>
-
-          {!snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
-
-          {!hasTeams && (
-            <section className="emptyState">
-              <h3>Nothing to show yet</h3>
-              <p className="muted">
-                {me.role === 'coordinator'
-                  ? 'No teams have been added. Forms to add teams and tasks are the next thing being built.'
-                  : 'You are in this space, but you have not been placed in a team yet. The coordinator will do that.'}
-              </p>
-            </section>
+          <div className="cell name">
+            <span className="label">{snapshot.demo ? 'Event · sample data' : 'Event'}</span>
+            <h1>{space.name}</h1>
+          </div>
+          {countdown && (
+            <div className="cell countdown">
+              <span className="label">Countdown</span>
+              <span className="value">{countdown.replace('T-', 'T−')}</span>
+            </div>
           )}
+          {hasTeams && (
+            <div className="cell wideOnly">
+              <span className="label">
+                Tasks done · <span className="mono">{doneCount}/{tasks.length}</span>
+              </span>
+              <span className="doneBar" aria-hidden="true">
+                {Array.from({ length: DONE_SEGMENTS }, (_, i) => (
+                  <i key={i} className={tasks.length && i < Math.round((DONE_SEGMENTS * doneCount) / tasks.length) ? 'on' : ''} />
+                ))}
+              </span>
+            </div>
+          )}
+          {hasTeams && (
+            <div className="cell counts" aria-label="Teams by status">
+              <span className="count blocked">
+                <Shape health="blocked" />
+                <b>{counts.blocked}</b>
+                <span className="label">blocked</span>
+              </span>
+              <span className="count risk">
+                <Shape health="risk" />
+                <b>{counts.risk}</b>
+                <span className="label">at risk</span>
+              </span>
+              <span className="count ok">
+                <Shape health="ok" />
+                <b>{counts.ok}</b>
+                <span className="label">on track</span>
+              </span>
+            </div>
+          )}
+          <div className="cell wideOnly end">
+            <span className="label">Tree visible to</span>
+            <span>{space.treeVisibility === 'heads' ? 'Heads and coordinator' : 'Whole team'}</span>
+          </div>
+        </header>
+
+        <div className={`work${hasTeams ? '' : ' noDetail'}`}>
+          <main className="main" id="tree">
+            <div className="viewHead">
+              <h2>Tree map</h2>
+              {snapshot.demo && <span className="tag">Sample data</span>}
+              {hasTeams && (
+                <ul className="legend" aria-label="Legend">
+                  <li>
+                    <span className="ticks">
+                      <i className="done" />
+                    </span>
+                    done
+                  </li>
+                  <li>
+                    <span className="ticks">
+                      <i />
+                    </span>
+                    open
+                  </li>
+                  <li>
+                    <span className="ticks">
+                      <i className="overdue" />
+                    </span>
+                    overdue
+                  </li>
+                  <li>
+                    <span className="ticks">
+                      <i className="blocked" />
+                    </span>
+                    blocked
+                  </li>
+                  {deps.length > 0 && (
+                    <li>
+                      <span className="dash" />
+                      waits on
+                    </li>
+                  )}
+                  <li>A team shows the worst status below it</li>
+                </ul>
+              )}
+            </div>
+
+            {!snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
+
+            {!hasTeams && (
+              <section className="empty">
+                <h3>No teams yet</h3>
+                <p>
+                  {me.role === 'coordinator'
+                    ? 'Teams such as Marketing, Show Management and Hospitality & Transport will appear here as a tree once they are added. Adding teams and tasks is the next part being built.'
+                    : 'You are in this space, but the coordinator has not placed you in a team yet. Your team will appear here once they do.'}
+                </p>
+              </section>
+            )}
+
+            {hasTeams && (
+              <>
+                <section className="treeWide" aria-label="Tree map">
+                  <TreeMap
+                    nodes={nodes}
+                    summaries={summaries}
+                    deps={deps}
+                    memberName={memberName}
+                    selectedId={selectedId}
+                    onSelect={selectNode}
+                  />
+                </section>
+                <section className="outline" aria-label="Teams">
+                  <Outline nodes={nodes} summaries={summaries} selectedId={selectedId} onSelect={selectNode} />
+                </section>
+                <AttentionList items={attention} nodes={nodes} members={members} today={today} onSelect={selectNode} />
+              </>
+            )}
+          </main>
 
           {hasTeams && (
-            <>
-              <section className="treeWide" aria-label="Tree map">
-                <TreeMap
-                  title={space.name}
-                  nodes={nodes}
-                  summaries={summaries}
-                  deps={deps}
-                  rootHealth={rootHealth}
-                  selectedId={selectedId}
-                  onSelect={selectNode}
-                />
-                <ul className="legend">
-                  <li>
-                    <StatusMark health="ok" />
-                  </li>
-                  <li>
-                    <StatusMark health="risk" />
-                  </li>
-                  <li>
-                    <StatusMark health="blocked" />
-                  </li>
-                  <li>
-                    <span className="dashSample" aria-hidden="true" /> Waits on
-                  </li>
-                  <li className="muted">A team takes the worst status of anything below it.</li>
-                </ul>
-              </section>
-
-              <section className="outline" aria-label="Tree outline">
-                <Outline nodes={nodes} summaries={summaries} selectedId={selectedId} onSelect={selectNode} />
-              </section>
-
-              <AttentionList items={attention} nodes={nodes} members={members} today={today} onSelect={selectNode} />
-            </>
+            <aside className="detailPane" aria-label="Details" ref={detailRef}>
+              <DetailPanel
+                spaceName={space.name}
+                node={selected}
+                summary={selected ? (summaries.get(selected.id) ?? null) : null}
+                nodes={nodes}
+                tasks={tasks}
+                deps={deps}
+                members={members}
+                today={today}
+              />
+            </aside>
           )}
-        </main>
-
-        <aside className="detailPane" aria-label="Details" ref={detailRef}>
-          <DetailPanel
-            node={selected}
-            summary={selected ? (summaries.get(selected.id) ?? null) : null}
-            nodes={nodes}
-            tasks={tasks}
-            deps={deps}
-            members={members}
-            today={today}
-          />
-        </aside>
+        </div>
       </div>
     </div>
   );

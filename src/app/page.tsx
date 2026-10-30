@@ -1,14 +1,16 @@
 import Link from 'next/link';
+import { PageTop } from '@/components/PageTop';
 import { supabaseEnv } from '@/lib/supabase/env';
 
 export default function Home() {
   const signInReady = supabaseEnv() !== null;
   return (
-    <main className="landing">
-      <h1>Sangam</h1>
-      <p>
-        One place for a big event or a group project: a tree of who owns what, an early warning when something is
-        stuck, and an open board anyone can pick work from.
+    <main className="page">
+      <PageTop />
+      <h1>Who owns what, what is stuck, and what to do next</h1>
+      <p className="lede">
+        Sangam keeps a fest or a group project in one place: a tree of every team, early warnings when work slips, and an
+        open board anyone can pick work from.
       </p>
       <div className="buttonRow">
         {signInReady && (
@@ -20,10 +22,24 @@ export default function Home() {
           Open the demo
         </Link>
       </div>
-      <p className="muted">
+      <div className="facts">
+        <div>
+          <b>Structure</b>
+          Every team and sub-team on one tree, with who leads it.
+        </div>
+        <div>
+          <b>Early warning</b>
+          Overdue and blocked work rolls up to the people above.
+        </div>
+        <div>
+          <b>Open board</b>
+          Unowned work anyone can claim.
+        </div>
+      </div>
+      <p className="note">
         {signInReady
-          ? 'The demo runs on made-up sample data.'
-          : 'The demo runs on made-up sample data. Sign-in appears here once a Supabase project is connected.'}
+          ? "The demo uses Antaragni's team names with made-up people and tasks."
+          : "The demo uses Antaragni's team names with made-up people and tasks. Sign-in appears here once a Supabase project is connected."}
       </p>
     </main>
   );

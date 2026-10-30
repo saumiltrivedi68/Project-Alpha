@@ -17,15 +17,16 @@ export function addDays(today: string, days: number): string {
 }
 
 /**
- * Made-up sample data for trying the screens without a database. Names,
- * teams and dates are invented; due dates are set relative to `today` so the
- * demo always shows overdue, due-soon and blocked work.
+ * Sample data for trying the screens without a database. Team and event names
+ * are Antaragni's own; every person, task and date is made up. Due dates are
+ * set relative to `today` so the demo always shows overdue, due-soon and
+ * blocked work.
  */
 export function demoSnapshot(today: string): SpaceSnapshot {
   const space: Space = {
     id: 'demo',
     name: "Antaragni '26",
-    eventDate: addDays(today, 47),
+    eventDate: addDays(today, 23),
     treeVisibility: 'heads',
     membersCanSelfCreate: true,
     inviteCode: 'demo',
@@ -40,18 +41,38 @@ export function demoSnapshot(today: string): SpaceSnapshot {
   ): Member => ({ id, spaceId: 'demo', userId: null, name, role, parentMemberId, nodeId });
 
   const members: Member[] = [
-    member('ananya', 'Ananya R.', 'coordinator', null),
-    member('karan', 'Karan M.', 'head', 'ananya', 'hosp'),
-    member('riya', 'Riya S.', 'sub_head', 'karan', 'accom'),
-    member('kabir', 'Kabir T.', 'member', 'riya', 'accom'),
-    member('meera', 'Meera D.', 'member', 'karan', 'food'),
-    member('ishita', 'Ishita V.', 'head', 'ananya', 'spon'),
-    member('pranav', 'Pranav N.', 'member', 'ishita', 'cospon'),
-    member('dev', 'Dev P.', 'head', 'ananya', 'pub'),
-    member('sara', 'Sara K.', 'member', 'dev', 'print'),
-    member('neha', 'Neha B.', 'head', 'ananya', 'log'),
-    member('arjun', 'Arjun S.', 'head', 'ananya', 'cult'),
-    member('isha', 'Isha G.', 'member', 'arjun', 'regs'),
+    member('aditi', 'Aditi Rao', 'coordinator', null),
+    // Marketing
+    member('ishaan', 'Ishaan Mehta', 'head', 'aditi', 'mkt'),
+    member('karthik', 'Karthik Reddy', 'sub_head', 'ishaan', 'cospon'),
+    member('zoya', 'Zoya Ansari', 'sub_head', 'ishaan', 'inkind'),
+    member('aman', 'Aman Thakur', 'member', 'karthik', 'cospon'),
+    // Public Relations
+    member('sneha', 'Sneha Kulkarni', 'head', 'aditi', 'pr'),
+    member('varun', 'Varun Malhotra', 'sub_head', 'sneha', 'ca'),
+    member('tara', 'Tara Menon', 'sub_head', 'sneha', 'social'),
+    // Events
+    member('arnav', 'Arnav Gupta', 'head', 'aditi', 'events'),
+    member('rhea', 'Rhea Dubey', 'sub_head', 'arnav', 'kavi'),
+    member('aarav', 'Aarav Shah', 'sub_head', 'arnav', 'sync'),
+    member('kavya', 'Kavya Bhat', 'sub_head', 'arnav', 'mridaksh'),
+    // Show Management
+    member('tanvi', 'Tanvi Joshi', 'head', 'aditi', 'show'),
+    member('kunal', 'Kunal Bansal', 'sub_head', 'tanvi', 'pronites'),
+    member('ritika', 'Ritika Sen', 'sub_head', 'tanvi', 'comedy'),
+    member('dhruv', 'Dhruv Saxena', 'sub_head', 'tanvi', 'stage'),
+    member('ayaan', 'Ayaan Khan', 'member', 'kunal', 'pronites'),
+    member('pooja', 'Pooja Verma', 'member', 'dhruv', 'stage'),
+    member('siddharth', 'Siddharth Nair', 'member', 'dhruv', 'stage'),
+    member('nikhil', 'Nikhil Chauhan', 'member', 'dhruv', 'stage'),
+    member('ananya', 'Ananya Pillai', 'member', 'dhruv', 'stage'),
+    // Hospitality & Transport
+    member('rohit', 'Rohit Yadav', 'head', 'aditi', 'hosp'),
+    member('neha', 'Neha Sinha', 'sub_head', 'rohit', 'accom'),
+    member('mohit', 'Mohit Arora', 'sub_head', 'rohit', 'food'),
+    // Finance
+    member('meghna', 'Meghna Iyer', 'head', 'aditi', 'fin'),
+    member('yash', 'Yash Agarwal', 'sub_head', 'meghna', 'vendors'),
   ];
 
   let order = 0;
@@ -63,29 +84,31 @@ export function demoSnapshot(today: string): SpaceSnapshot {
   ): TreeNode => ({ id, spaceId: 'demo', parentId, name, headMemberId, sort: (order += 1) });
 
   const nodes: TreeNode[] = [
-    node('hosp', 'Hospitality', null, 'karan'),
-    node('accom', 'Accommodation', 'hosp', 'riya'),
-    node('food', 'Food & hydration', 'hosp'),
-    node('recep', 'Guest reception', 'hosp'),
-    node('med', 'Medical desk', 'hosp'),
-    node('spon', 'Sponsorship', null, 'ishita'),
-    node('title', 'Title sponsor', 'spon'),
-    node('cospon', 'Co-sponsors', 'spon'),
-    node('inkind', 'In-kind partners', 'spon'),
-    node('pub', 'Publicity', null, 'dev'),
-    node('social', 'Social media', 'pub'),
-    node('print', 'Print & posters', 'pub'),
-    node('reps', 'Campus reps', 'pub'),
-    node('press', 'Press & media', 'pub'),
-    node('log', 'Logistics', null, 'neha'),
-    node('venue', 'Venue permits', 'log'),
-    node('stage', 'Stage & sound', 'log'),
-    node('transport', 'Transport', 'log'),
-    node('cult', 'Cultural events', null, 'arjun'),
-    node('pro', 'Pro-nights', 'cult'),
-    node('contests', 'Contests', 'cult'),
-    node('regs', 'Registrations', 'cult'),
-    node('judges', 'Judging panel', 'cult'),
+    node('mkt', 'Marketing', null, 'ishaan'),
+    node('title', 'Title sponsorship', 'mkt', 'ishaan'),
+    node('cospon', 'Co-sponsors', 'mkt', 'karthik'),
+    node('inkind', 'In-kind partners', 'mkt', 'zoya'),
+    node('pr', 'Public Relations', null, 'sneha'),
+    node('ca', 'Campus ambassadors', 'pr', 'varun'),
+    node('media', 'Media partners', 'pr', 'sneha'),
+    node('social', 'Social media', 'pr', 'tara'),
+    node('events', 'Events', null, 'arnav'),
+    node('kavi', 'Kavi Sammelan & Mushaira', 'events', 'rhea'),
+    node('sync', 'Synchronicity finale', 'events', 'aarav'),
+    node('mridaksh', 'Mridaksh', 'events', 'kavya'),
+    node('comp', 'Competitions', 'events', 'arnav'),
+    node('show', 'Show Management', null, 'tanvi'),
+    node('pronites', 'Pronites', 'show', 'kunal'),
+    node('comedy', 'Comedy Night', 'show', 'ritika'),
+    node('stage', 'Stage & sound', 'show', 'dhruv'),
+    node('hosp', 'Hospitality & Transport', null, 'rohit'),
+    node('accom', 'Accommodation', 'hosp', 'neha'),
+    node('pickup', 'Guest pick-ups', 'hosp', 'rohit'),
+    node('food', 'Food stalls', 'hosp', 'mohit'),
+    node('med', 'Medical desk', 'hosp', 'rohit'),
+    node('fin', 'Finance', null, 'meghna'),
+    node('budget', 'Budget & approvals', 'fin', 'meghna'),
+    node('vendors', 'Vendor payments', 'fin', 'yash'),
   ];
 
   let n = 0;
@@ -103,68 +126,83 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     nodeId,
     title,
     ownerMemberId: owner,
-    createdByMemberId: 'ananya',
+    createdByMemberId: 'aditi',
     size,
     status,
     dueAt: dueIn === null ? null : addDays(today, dueIn),
     blockedReason: null,
     openToClaim: false,
-    doneAt: status === 'done' ? addDays(today, -1) : null,
+    doneAt: status === 'done' ? addDays(today, Math.min(dueIn ?? 0, 0) - 1) : null,
     ...extra,
   });
 
   const tasks: Task[] = [
-    // Hospitality
-    task('accom', 'Confirm guest-house block', 'riya', 'blocked', 9, {
-      blockedReason: 'Waiting on Title sponsor to confirm the budget',
+    // Marketing
+    task('title', 'Close title sponsor', 'ishaan', 'todo', 2),
+    task('title', 'Send revised sponsorship deck', 'ishaan', 'done', -6),
+    task('title', 'Agree branding positions with the sponsor', 'ishaan', 'todo', 9),
+    task('title', 'Draft title sponsor contract', 'ishaan', 'doing', 6),
+    task('cospon', 'Get co-sponsor MoU signed', 'karthik', 'blocked', 3, {
+      blockedReason: 'Waiting on the Dean of Students office',
     }),
-    task('accom', 'Collect room preferences', 'kabir', 'doing', 12),
-    task('accom', 'Book hostel wing for volunteers', 'kabir', 'done', -5),
-    task('accom', 'Draft arrival schedule', 'riya', 'done', -8),
-    task('food', 'Sign the caterer contract', 'meera', 'doing', -3),
-    task('food', 'Plan water points', 'meera', 'todo', 20),
-    task('recep', 'Print guest welcome kits', 'karan', 'doing', 25),
-    task('recep', 'Assign reception volunteers', 'karan', 'done', -2),
-    task('med', 'Arrange first-aid desk', 'karan', 'doing', 30),
-    task('med', 'Line up ambulance on call', 'karan', 'done', -6),
-    // Sponsorship
-    task('title', 'Close title sponsor', 'ishita', 'todo', 2),
-    task('title', 'Send revised proposal', 'ishita', 'done', -4),
-    task('cospon', 'Get MoU approved by administration', 'pranav', 'blocked', -2, {
-      blockedReason: 'MoU awaiting admin approval',
+    task('cospon', 'Collect co-sponsor logos', 'aman', 'doing', 8),
+    task('cospon', 'Shortlist bank and telecom partners', 'karthik', 'done', -9),
+    task('cospon', 'Send pitch to 12 co-sponsors', 'aman', 'done', -5),
+    task('inkind', 'Confirm water and snacks partner', 'zoya', 'doing', 12),
+    task('inkind', 'Agree merchandise tie-up', 'zoya', 'done', -7),
+    // Public Relations
+    task('ca', 'Brief campus ambassadors on ticket links', 'varun', 'doing', 5),
+    task('ca', 'Onboard ambassadors from 40 colleges', 'varun', 'done', -12),
+    task('ca', 'Share ambassador leaderboard', 'varun', 'done', -2),
+    task('media', 'Confirm media partners', 'sneha', 'done', -10),
+    task('media', 'Send press release for the line-up', 'sneha', 'todo', 11),
+    task('social', 'Schedule line-up teasers', 'tara', 'doing', 7),
+    task('social', 'Shoot the announcement reel', 'tara', 'done', -8),
+    // Events
+    task('kavi', 'Confirm poets for Kavi Sammelan', 'rhea', 'doing', 10),
+    task('kavi', 'Book seating for the Mushaira', 'rhea', 'done', -4),
+    task('sync', 'Confirm finalist bands', 'aarav', 'doing', -2),
+    task('sync', 'Share the finale stage plot with bands', 'aarav', 'todo', 9),
+    task('sync', 'Announce Synchronicity results of the prelims', 'aarav', 'done', -11),
+    task('mridaksh', 'Fix the Mridaksh judging panel', 'kavya', 'doing', 13),
+    task('mridaksh', 'Publish Mridaksh rounds', 'kavya', 'done', -6),
+    task('comp', 'Publish competition rulebooks', 'arnav', 'doing', 8),
+    task('comp', 'Open registrations', 'arnav', 'done', -14),
+    // Show Management
+    task('pronites', 'Send artist riders to vendors', 'kunal', 'doing', 6),
+    task('pronites', 'Confirm Pronite 1 run-of-show', 'kunal', 'done', -1),
+    task('pronites', 'Arrange green room for artists', 'ayaan', 'todo', 12),
+    task('comedy', 'Book green room for Comedy Night', 'ritika', 'doing', 9),
+    task('comedy', 'Confirm comedians and set lengths', 'ritika', 'done', -3),
+    task('stage', 'Barricades for OAT front row', 'pooja', 'blocked', -1, {
+      blockedReason: 'Vendor has not confirmed numbers',
     }),
-    task('cospon', 'Collect sponsor logos', 'pranav', 'todo', 8),
-    task('inkind', 'Confirm water and snacks partner', 'ishita', 'doing', 18),
-    task('inkind', 'Agree merchandise tie-up', 'ishita', 'done', -7),
-    // Publicity
-    task('social', 'Schedule teaser posts', 'dev', 'doing', 14),
-    task('social', 'Shoot the announcement reel', 'dev', 'done', -9),
-    task('print', 'Finalise poster design', 'sara', 'doing', 12),
-    task('print', 'Print posters and banners', 'sara', 'todo', 20),
-    task('reps', 'Brief campus reps', 'dev', 'doing', 16),
-    task('reps', 'Create rep onboarding sheet', 'dev', 'done', -3),
-    task('press', 'Send press release', 'dev', 'todo', 22),
-    task('press', 'Confirm media partners', 'dev', 'done', -10),
-    // Logistics
-    task('venue', 'Submit venue permissions', 'neha', 'doing', 15),
-    task('venue', 'Get fire clearance', 'neha', 'done', -4),
-    task('stage', 'Book stage and sound vendor', 'neha', 'doing', 17),
-    task('stage', 'Walk through the main stage', 'neha', 'done', -6),
-    task('transport', 'Arrange shuttle buses', 'neha', 'doing', 24),
-    task('transport', 'Confirm airport pick-ups', 'neha', 'done', -1),
-    // Cultural events
-    task('pro', 'Confirm pro-night line-up', 'arjun', 'doing', 19),
-    task('pro', 'Sign headliner agreement', 'arjun', 'done', -5),
-    task('contests', 'Publish contest rulebooks', 'arjun', 'doing', 21),
-    task('contests', 'Recruit contest coordinators', 'arjun', 'done', -8),
-    task('regs', 'Open the registration portal', 'isha', 'doing', 13),
-    task('regs', 'Test the payment flow', 'isha', 'done', -2),
-    task('judges', 'Invite judges', 'arjun', 'doing', 23),
-    task('judges', 'Draft scoring sheets', 'arjun', 'done', -7),
+    task('stage', 'Two extra 32A power lines for monitors', 'dhruv', 'todo', 2),
+    task('stage', 'Line-check schedule for Pronite 1', 'siddharth', 'doing', 6),
+    task('stage', 'Truss load certificate', 'nikhil', 'doing', 9),
+    task('stage', 'Lighting cue sheet', 'ananya', 'doing', 12),
+    task('stage', 'Stage plot v3 signed off', 'dhruv', 'done', -3),
+    task('stage', 'Sound vendor shortlisted', 'dhruv', 'done', -8),
+    // Hospitality & Transport
+    task('accom', 'Confirm guest-house block', 'neha', 'doing', -1),
+    task('accom', 'Collect artist room needs', 'neha', 'doing', 10),
+    task('accom', 'Book hostel wing for volunteers', 'neha', 'done', -5),
+    task('pickup', 'Arrange airport and station pick-ups', 'rohit', 'doing', 15),
+    task('pickup', 'Confirm cab vendor', 'rohit', 'done', -6),
+    task('food', 'Allot food stall spots', 'mohit', 'doing', 11),
+    task('food', 'Sign food stall vendors', 'mohit', 'done', -9),
+    task('med', 'Line up ambulance on call', 'rohit', 'done', -4),
+    task('med', 'Set up first-aid desk at the OAT', 'rohit', 'todo', 20),
+    // Finance
+    task('budget', 'Get generator quote approved', 'meghna', 'todo', 2),
+    task('budget', 'Release first advance to vendors', 'meghna', 'doing', 5),
+    task('budget', 'Get budget signed by the Dean', 'meghna', 'done', -15),
+    task('vendors', 'Pay sound vendor advance', 'yash', 'doing', 4),
+    task('vendors', 'Reconcile September bills', 'yash', 'done', -7),
     // Open board
-    task('social', 'Design the Instagram teaser post', null, 'todo', 10, { openToClaim: true }, 'S'),
-    task('reps', 'Collect rep phone numbers into a sheet', null, 'todo', 7, { openToClaim: true }, 'S'),
-    task('print', 'Proofread the poster copy', null, 'todo', 9, { openToClaim: true }, 'S'),
+    task('social', 'Design the Instagram story for Pronite 1', null, 'todo', 6, { openToClaim: true }, 'S'),
+    task('ca', 'Collect ambassador phone numbers into a sheet', null, 'todo', 4, { openToClaim: true }, 'S'),
+    task('stage', 'Label cable runs at the OAT', null, 'todo', 10, { openToClaim: true }, 'S'),
   ];
 
   const dep = (nodeId: string, waitsOnNodeId: string, note: string): NodeDependency => ({
@@ -175,8 +213,8 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     note,
   });
   const deps: NodeDependency[] = [
-    dep('accom', 'title', 'Guest-house budget'),
-    dep('print', 'cospon', 'Sponsor logos for the posters'),
+    dep('accom', 'title', 'guest-house budget comes from the title sponsor'),
+    dep('stage', 'budget', 'the generator quote needs Finance approval'),
   ];
 
   return { space, me: members[0], members, nodes, tasks, deps, today, demo: true };

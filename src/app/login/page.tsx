@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageTop } from '@/components/PageTop';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@/lib/safeNext';
 import { supabaseEnv } from '@/lib/supabase/env';
@@ -13,9 +14,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   if (!supabaseEnv()) {
     return (
-      <main className="landing">
+      <main className="page">
+        <PageTop />
         <h1>Sign in</h1>
-        <p>Sign-in is not switched on yet because no Supabase project is connected.</p>
+        <p className="lede">Sign-in is not switched on yet because no Supabase project is connected.</p>
         <div className="buttonRow">
           <Link className="button" href="/demo">
             Open the demo instead
@@ -30,9 +32,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (data.user) redirect(next);
 
   return (
-    <main className="landing">
+    <main className="page">
+      <PageTop />
       <h1>Sign in</h1>
-      <p>Use any Google account. You will be sent back here once Google confirms who you are.</p>
+      <p className="lede">Use any Google account. You will come back here once Google confirms who you are.</p>
       {params.error && <p className="errorText">Sign-in did not complete. Please try again.</p>}
       <div className="buttonRow">
         <GoogleButton next={next} />
