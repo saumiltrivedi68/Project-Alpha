@@ -63,6 +63,8 @@ export interface Editor {
   /** Approves or declines; approving a hand-over may name who takes it. */
   decideRequest(id: string, approve: boolean, note: string | null, newOwnerId: string | null): Promise<EditOutcome>;
   withdrawRequest(id: string): Promise<EditOutcome>;
+  /** Fills an empty space with a ready-made tree. Coordinator only. */
+  applyTemplate(key: string): Promise<EditOutcome>;
 }
 
 export { NOT_ALLOWED } from './dbErrors';

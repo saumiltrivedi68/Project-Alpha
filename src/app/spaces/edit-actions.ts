@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { friendlyError, NOT_ALLOWED } from '@/lib/dbErrors';
 import { parseRequestInput, REQUEST_NOTE_LIMIT } from '@/lib/requests';
+import { TEMPLATES, type TemplateKey } from '@/lib/templates';
 import type { EditOutcome } from '@/lib/edits';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseEnv } from '@/lib/supabase/env';
@@ -385,4 +386,43 @@ export async function withdrawRequestAction(spaceId: string, requestId: string):
   if (!ids(requestId)) return BAD_REQUEST;
   const result = await s.supabase.from('task_requests').update({ status: 'withdrawn' }).eq('id', requestId).select('id');
   return done(spaceId, result);
+}
+
+// ---------------------------------------------------------------- templates
+
+/**
+ * Adds a template's teams to an empty space: the top-level teams first, then
+ * each one's sub-teams. Row-level security lets only the coordinator add
+ * top-level teams. Not one transaction: if the network drops halfway, the
+ * teams already added stay, and the message says so.
+ */
+export async function applyTemplateAction(spaceId: string, key: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!(key in TEMPLATES)) return BAD_REQUEST;
+  const template = TEMPLATES[key as TemplateKey];
+  const existing = await s.supabase.from('nodes').select('id').eq('space_id', spaceId).limit(1);
+  if (existing.error) return { ok: false, error: friendlyError(existing.error.message) };
+  if ((existing.data ?? []).length > 0) return { ok: false, error: 'Templates are for a space with no teams yet.' };
+
+  const tops = await s.supabase
+    .from('nodes')
+    .insert(template.teams.map((t, i) => ({ space_id: spaceId, name: t.name, parent_id: null, sort: i + 1 })))
+    .select('id, name');
+  if (tops.error) return { ok: false, error: friendlyError(tops.error.message) };
+  if (!tops.data || tops.data.length === 0) return { ok: false, error: NOT_ALLOWED };
+
+  const children = template.teams.flatMap((t) => {
+    const parent = tops.data.find((row) => row.name === t.name);
+    return parent ? (t.children ?? []).map((name, i) => ({ space_id: spaceId, name, parent_id: parent.id, sort: i + 1 })) : [];
+  });
+  if (children.length > 0) {
+    const subs = await s.supabase.from('nodes').insert(children).select('id');
+    if (subs.error || !subs.data?.length) {
+      revalidatePath(`/spaces/${spaceId}`);
+      return { ok: false, error: 'The teams were added, but not all of their sub-teams. Add the rest by hand.' };
+    }
+  }
+  revalidatePath(`/spaces/${spaceId}`);
+  return { ok: true };
 }

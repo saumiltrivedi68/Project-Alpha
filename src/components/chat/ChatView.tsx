@@ -360,7 +360,21 @@ export function ChatView({ chat, direct }: { chat: ChatApi; direct: DirectApi })
         .sort((a, b) => Number(b.group.leaderMemberId === me.id) - Number(a.group.leaderMemberId === me.id) || a.name.localeCompare(b.name)),
     [mine, members, nodes, space.name, me.id],
   );
-  const [openId, setOpenId] = useState<string | null>(null);
+  // A link such as #chats:group:<id> or #chats:dm:<member id> opens that chat. It is read when
+  // the view is created, so the "open the first group" default below never overrides it.
+  const fromHash = (): string | null => {
+    const [, kind, id] = (typeof window === 'undefined' ? '' : window.location.hash.slice(1)).split(':');
+    return kind === 'group' && id ? id : kind === 'dm' && id ? `dm:${id}` : null;
+  };
+  const [openId, setOpenId] = useState<string | null>(fromHash);
+  useEffect(() => {
+    const follow = () => {
+      const target = fromHash();
+      if (target) setOpenId(target);
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);

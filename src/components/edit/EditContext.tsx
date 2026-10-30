@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import * as A from '@/app/spaces/edit-actions';
 import * as E from '@/lib/edits';
 import * as R from '@/lib/requests';
+import { applyTemplate, TEMPLATES, type TemplateKey } from '@/lib/templates';
 import type { Applied, EditOutcome, Editor } from '@/lib/edits';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { createClient } from '@/lib/supabase/client';
@@ -22,6 +23,7 @@ export type DialogState =
   | { kind: 'settings' }
   | { kind: 'people' }
   | { kind: 'alerts' }
+  | { kind: 'search' }
   | null;
 
 export interface EditContextValue {
@@ -117,6 +119,7 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
         },
         decideRequest: (id, approve, note, newOwnerId) => local((s) => R.decideRequest(s, id, approve, note, newOwnerId)),
         withdrawRequest: (id) => local((s) => R.withdrawRequest(s, id)),
+        applyTemplate: async (key) => (key in TEMPLATES ? local((s) => applyTemplate(s, key as TemplateKey)) : { ok: false, error: 'That template was not recognised.' }),
       };
     }
     return {
@@ -156,6 +159,7 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
       askRequest: (raw) => real(() => A.askRequestAction(spaceId, raw)),
       decideRequest: (id, approve, note, newOwnerId) => real(() => A.decideRequestAction(spaceId, id, approve, note, newOwnerId)),
       withdrawRequest: (id) => real(() => A.withdrawRequestAction(spaceId, id)),
+      applyTemplate: (key) => real(() => A.applyTemplateAction(spaceId, key)),
       attachmentUrl: async (a) => {
         const { data } = await createClient().storage.from('attachments').createSignedUrl(a.path, 300);
         return data?.signedUrl ?? null;

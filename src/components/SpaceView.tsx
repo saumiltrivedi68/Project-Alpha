@@ -30,8 +30,10 @@ import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
 import { ThemeSwitch } from './ThemeSwitch';
+import { SearchDialog } from './SearchDialog';
 import { canSeeWorkload } from '@/lib/workload';
 import { csvName, download, tasksCsv } from '@/lib/csv';
+import { teamCount, templateBlocker, TEMPLATES } from '@/lib/templates';
 
 interface Props {
   snapshot: SpaceSnapshot;
@@ -50,7 +52,8 @@ const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' 
   { id: 'chats', label: 'Chats', icon: 'chat' },
   { id: 'workload', label: 'Workload', icon: 'load' },
 ];
-const viewFromHash = (hash: string): View => VIEWS.find((v) => `#${v.id}` === hash)?.id ?? 'tree';
+// "#chats:group:<id>" opens a chat directly; the part before the first colon picks the view.
+const viewFromHash = (hash: string): View => VIEWS.find((v) => `#${v.id}` === hash.split(':')[0])?.id ?? 'tree';
 
 function initials(name: string): string {
   return name
@@ -91,6 +94,17 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const go = (v: View) => {
     window.location.hash = v;
   };
+  // "/" opens search, unless someone is typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable], dialog')) return;
+      e.preventDefault();
+      setDialog({ kind: 'search' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Show only what this person is allowed to see.
   const visible = useMemo(() => visibleNodeIds(me, space, snapshot.nodes), [me, space, snapshot.nodes]);
@@ -180,6 +194,9 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             </div>
           )}
           <div className="cell bell">
+            <button type="button" className="iconButton" onClick={() => setDialog({ kind: 'search' })} aria-label="Search" title="Search ( / )">
+              <Icon name="search" size={22} />
+            </button>
             <button
               type="button"
               className="iconButton"
@@ -352,6 +369,35 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                     </button>
                   </div>
                 )}
+                {!templateBlocker(snapshot) && (
+                  <div className="templates">
+                    <h4 className="label">Or start from a template</h4>
+                    <div className="templateGrid">
+                      {Object.values(TEMPLATES).map((t) => (
+                        <button
+                          key={t.key}
+                          type="button"
+                          className="templateCard"
+                          onClick={async () => {
+                            const r = await editor.applyTemplate(t.key);
+                            const subs = teamCount(t) - t.teams.length;
+                            setToast(
+                              r.ok
+                                ? `Added ${t.teams.length} teams${subs ? ` and ${subs} sub-teams` : ''}. Rename or delete any you do not need.`
+                                : r.error,
+                            );
+                          }}
+                        >
+                          <b>{t.label}</b>
+                          <span>{t.description}</span>
+                          <span className="mono">
+                            {t.teams.length} teams{teamCount(t) > t.teams.length ? `, ${teamCount(t) - t.teams.length} sub-teams` : ''}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 
@@ -399,6 +445,15 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     {dialog?.kind === 'settings' && <SettingsDialog onClose={close} />}
     {dialog?.kind === 'people' && <PeopleDialog onClose={close} />}
     {dialog?.kind === 'alerts' && <AlertsDialog onClose={close} />}
+    {dialog?.kind === 'search' && (
+      <SearchDialog
+        onClose={close}
+        onTeam={(id) => {
+          go('tree');
+          selectNode(id);
+        }}
+      />
+    )}
     <p className={toast ? 'toast' : 'sr-only'} role="status">
       {toast && <Icon name="check" size={18} />}
       {toast}
