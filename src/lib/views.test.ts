@@ -29,7 +29,12 @@ describe('my day', () => {
   it('lists only my open tasks, overdue first, grouped by how soon', () => {
     const groups = myDay(base.tasks, 'dhruv', TODAY);
     expect(groups.map((g) => g.group)).toEqual(['week']);
-    expect(groups[0].tasks.map((t) => t.title)).toEqual(['Two extra 32A power lines for monitors']);
+    expect(groups[0].tasks.map((t) => t.title)).toEqual([
+      'Two extra 32A power lines for monitors',
+      'Confirm OAT stage dimensions with the vendor',
+      'Plan crowd barriers with security',
+      'Get fire-safety sign-off for the pyro',
+    ]);
     const pooja = myDay(base.tasks, 'pooja', TODAY);
     expect(pooja[0]).toMatchObject({ group: 'overdue' });
     expect(pooja[0].tasks[0].title).toBe('Barricades for OAT front row');

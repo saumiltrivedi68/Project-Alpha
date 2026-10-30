@@ -68,6 +68,7 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     member('siddharth', 'Siddharth Nair', 'member', 'dhruv', 'stage'),
     member('nikhil', 'Nikhil Chauhan', 'member', 'dhruv', 'stage'),
     member('ananya', 'Ananya Pillai', 'member', 'dhruv', 'stage'),
+    member('kabir', 'Kabir Malik', 'member', 'dhruv', 'stage'),
     // Hospitality & Transport
     member('rohit', 'Rohit Yadav', 'head', 'aditi', 'hosp'),
     member('neha', 'Neha Sinha', 'sub_head', 'rohit', 'accom'),
@@ -186,6 +187,14 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     task('stage', 'Lighting cue sheet', 'ananya', 'doing', 12),
     task('stage', 'Stage plot v3 signed off', 'dhruv', 'done', -3),
     task('stage', 'Sound vendor shortlisted', 'dhruv', 'done', -8),
+    task('stage', 'Confirm OAT stage dimensions with the vendor', 'dhruv', 'doing', 4, {}, 'L'),
+    task('stage', 'Plan crowd barriers with security', 'dhruv', 'todo', 5),
+    task('stage', 'Get fire-safety sign-off for the pyro', 'dhruv', 'todo', 7),
+    task('stage', 'Walk the OAT with the sound vendor', 'dhruv', 'done', -17),
+    task('stage', 'Power load list for both stages', 'dhruv', 'done', -24),
+    task('stage', 'Recce of the OAT and the main stage', 'dhruv', 'done', -30),
+    task('show', 'Final walkthrough with security', 'tanvi', 'todo', 14),
+    task('show', 'Fix the Show Management volunteer roster', 'tanvi', 'done', -20),
     // Hospitality & Transport
     task('accom', 'Confirm guest-house block', 'neha', 'doing', -1),
     task('accom', 'Collect artist room needs', 'neha', 'doing', 10),

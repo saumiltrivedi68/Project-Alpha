@@ -2,7 +2,7 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 7, the imbalance view.
+Next: Phase 8, requests (extension, help, hand over).
 
 To run it with real people, follow `docs/SETUP.md`.
 
@@ -75,6 +75,23 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - `docs/SETUP.md`: every account to create, what to put where, and checks to run once deployed.
 - Tests: 229 pass. Browser checks: alerts 33 of 33 on laptop, phone and light theme, with no push key set (then no service worker is installed, and the dialog says push is not set up). A second build with a throwaway push key passed 4 of 4: the worker registers, the dialog offers "Turn on for this device", and the demo explains that push needs a real space. A browser that blocks notifications is told how to allow them. The Phase 3, 4 and 5 scripts pass again (20, 32, 31).
 - Fixed while testing: alert times showed in the browser's time zone; they now show in the space's.
+
+## Phase 7: workload, the imbalance view (done, 30 October 2026)
+
+- A Workload tab for coordinators, heads and sub-heads; members do not see it, and a link to it takes them to the tree. Sub-heads are included because each leads a sub-team; the brief says "heads and coordinator", and this is my reading of it.
+- A coordinator sees everyone; a head or sub-head sees themselves and the people below them. People are grouped by top-level team.
+- Per person: open, overdue, blocked and done, a load bar against the team average, and tasks finished in each of the last 6 weeks (from the time the database stamps when a task is marked done).
+- Load counts open tasks by size: small 1, medium 2, large 3. The page states this rule.
+- Notes, each shown as a shape and a word:
+  - "Nothing open";
+  - "Far above average": at least 1.75 times the team average, and 3 points more;
+  - "Room for more": under half the average, when the average is at least 3.
+- People are compared only within their own team, and only in teams of three or more. A coordinator is listed but never flagged.
+- Tone: the page says what it is for (sharing work out), that it counts only tasks in Sangam the viewer can see, and to talk to someone before reading much into their numbers.
+- Tapping a person lists their open tasks, most urgent first. Each opens the task form, where it can be handed to someone else.
+- No new database rule: everything is counted from tasks the viewer may already read.
+- The sample data now has an uneven team: in Show Management, Dhruv carries far more than average and Kabir Malik, a new volunteer, has nothing yet.
+- Tests: 238 pass. The workload rules were broken on purpose 11 times; three were first missed (the thresholds and a done date ahead of today), the tests were tightened, and all 11 are caught. Browser script: 23 checks, including the full hand-over (Dhruv's load drops from 9 to 7, Kabir's note clears) and the phone layout. Phases 3 to 6 scripts pass again (20, 32, 31, 33).
 
 ## Starting point, checked 30 October 2026
 

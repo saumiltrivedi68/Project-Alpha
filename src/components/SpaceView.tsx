@@ -27,6 +27,8 @@ import { AlertsDialog } from './alerts/AlertsDialog';
 import { useAlerts } from './alerts/useAlerts';
 import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
+import { WorkloadView } from './WorkloadView';
+import { canSeeWorkload } from '@/lib/workload';
 
 interface Props {
   snapshot: SpaceSnapshot;
@@ -37,12 +39,13 @@ interface Props {
 
 const DONE_SEGMENTS = 30;
 
-type View = 'tree' | 'my-day' | 'board' | 'chats';
-const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' }[] = [
+type View = 'tree' | 'my-day' | 'board' | 'chats' | 'workload';
+const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' | 'load' }[] = [
   { id: 'tree', label: 'Tree map', icon: 'tree' },
   { id: 'my-day', label: 'My day', icon: 'day' },
   { id: 'board', label: 'Open board', icon: 'board' },
   { id: 'chats', label: 'Chats', icon: 'chat' },
+  { id: 'workload', label: 'Workload', icon: 'load' },
 ];
 const viewFromHash = (hash: string): View => VIEWS.find((v) => `#${v.id}` === hash)?.id ?? 'tree';
 
@@ -71,7 +74,10 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const close = useCallback(() => setDialog(null), []);
 
   // Each view has its own link (#my-day, #board), so the back button and shared links work.
-  const [view, setView] = useState<View>('tree');
+  const [hashView, setView] = useState<View>('tree');
+  // Workload is for coordinators, heads and sub-heads; anyone else who follows a link to it gets the tree.
+  const views = canSeeWorkload(me) ? VIEWS : VIEWS.filter((v) => v.id !== 'workload');
+  const view = views.some((v) => v.id === hashView) ? hashView : 'tree';
   useEffect(() => {
     const sync = () => setView(viewFromHash(window.location.hash));
     sync();
@@ -136,7 +142,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
         <span className="logo" aria-hidden="true">
           S
         </span>
-        {VIEWS.map((v) => (
+        {views.map((v) => (
           <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined} title={v.label}>
             <Icon name={v.icon} label={v.label} />
           </a>
@@ -222,7 +228,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
         <div className={`work${hasTeams && view === 'tree' ? '' : ' noDetail'}`}>
           <main className="main">
             <nav className="tabs" aria-label="Views">
-              {VIEWS.map((v) => (
+              {views.map((v) => (
                 <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
                   <Icon name={v.icon} size={18} />
                   {v.label}
@@ -310,6 +316,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             {view === 'my-day' && <MyDay tasks={readable} onBoard={() => go('board')} />}
             {view === 'board' && <OpenBoard tasks={readable} />}
             {view === 'chats' && <ChatView chat={chat} />}
+            {view === 'workload' && <WorkloadView tasks={readable} />}
 
             {view === 'tree' && !hasTeams && (
               <section className="empty">
