@@ -6,6 +6,7 @@ import { readableTasks } from '@/lib/views';
 import { useEdit } from '../edit/EditContext';
 import { FormError, Modal } from '../edit/Modal';
 import { Icon } from '../Icon';
+import { ActivityFeed } from './ActivityFeed';
 import type { PushState } from './useAlerts';
 
 const KIND_LABEL: Record<AlertKind, string> = {
@@ -50,6 +51,7 @@ export function AlertsDialog({ onClose }: { onClose: () => void }) {
   const [prefs, setPrefs] = useState(alerts.prefs);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<'alerts' | 'activity'>('alerts');
   const unreadIds = alerts.list.filter((n) => !n.readAt).map((n) => n.id);
 
   function follow(n: AppNotification) {
@@ -78,7 +80,18 @@ export function AlertsDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="Alerts" eyebrow={snapshot.space.name} onClose={onClose} wide>
+    <Modal title={tab === 'alerts' ? 'Alerts' : 'Activity'} eyebrow={snapshot.space.name} onClose={onClose} wide>
+      <div className="dialogTabs" role="tablist" aria-label="Alerts or activity">
+        <button type="button" role="tab" aria-selected={tab === 'alerts'} onClick={() => setTab('alerts')}>
+          For you{alerts.unread ? ` · ${alerts.unread}` : ''}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'activity'} onClick={() => setTab('activity')}>
+          Activity
+        </button>
+      </div>
+      {tab === 'activity' && <ActivityFeed />}
+      {tab === 'alerts' && (
+      <>
       <section className="alertsSection" aria-labelledby="alerts-list">
         <div className="fieldHead">
           <h3 id="alerts-list" className="label">
@@ -181,6 +194,8 @@ export function AlertsDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </section>
+      </>
+      )}
     </Modal>
   );
 }

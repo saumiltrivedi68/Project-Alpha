@@ -3297,3 +3297,78 @@ input[type='date'] {
   font-size: 12px;
   color: var(--accent);
 }
+
+/* ---------- dialog tabs and activity ---------- */
+.dialogTabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  margin: calc(-1 * var(--s2)) 0 0;
+}
+.dialogTabs button {
+  min-height: var(--tap);
+  padding: 0 var(--s4);
+  font: 500 13px/1 var(--sans);
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.dialogTabs button[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.activity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.activity h4 {
+  margin: var(--s3) 0 4px;
+  color: var(--muted);
+}
+.activity h4:first-child {
+  margin-top: 0;
+}
+.activityLine {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--s3);
+  padding: 6px 0;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.activityLine .ts {
+  font-size: 12px;
+  color: var(--faint);
+  padding-top: 2px;
+}
+.activityLine i {
+  font-style: normal;
+  font-weight: 500;
+}
+.linkish {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.activityLine.status.blocked b {
+  color: inherit;
+}
+.activity .hint {
+  margin-top: var(--s3);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+@media (pointer: coarse), (max-width: 1023px) {
+  .activityLine {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .linkish {
+    min-height: 0;
+    padding: 6px 0;
+  }
+}
