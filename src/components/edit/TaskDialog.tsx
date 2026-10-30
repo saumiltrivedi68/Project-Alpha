@@ -10,6 +10,7 @@ import { useEdit } from './EditContext';
 import { memberOptions, nodeOptions, nodePath } from './labels';
 import { FormError, Modal } from './Modal';
 import { TaskParts } from './TaskParts';
+import { TaskRequests } from '../requests/Requests';
 
 const STATUSES: [TaskStatus, string][] = [
   ['todo', 'To do'],
@@ -252,13 +253,14 @@ export function TaskDialog({
             Yours · {dueLabel(task.dueAt, today)} · size {task.size}
           </span>
           <span className="rule">
-            {creatorName} gave you this task, so you can change its status and notes. To change the title, date or owner, ask
-            them.
+            {creatorName} gave you this task, so you can change its status and notes. For more time or a new owner, use the ask
+            buttons further down.
           </span>
         </div>
         <BlockedButton task={task} onDone={onClose} />
         <StatusPicker value={status} onChange={setStatus} />
         <ReasonAndNotes status={status} task={task} />
+        <TaskRequests task={task} />
         <TaskParts task={task} />
         <FormError error={error} />
       </Modal>
@@ -355,6 +357,7 @@ export function TaskDialog({
       {task && <BlockedButton task={task} onDone={onClose} />}
       <StatusPicker value={status} onChange={setStatus} />
       <ReasonAndNotes status={status} task={task} />
+      {task && <TaskRequests task={task} />}
       {task ? <TaskParts task={task} /> : <p className="hint muted">Add a checklist and files once the task is saved.</p>}
       {task && (
         <p className="hint muted">

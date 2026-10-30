@@ -58,6 +58,11 @@ export interface Editor {
   deleteAttachment(id: string): Promise<EditOutcome>;
   /** A short-lived link to open the file, or null if it cannot be opened. */
   attachmentUrl(attachment: Attachment): Promise<string | null>;
+  /** Asks the people above for more time, help, or to hand the task over. */
+  askRequest(input: unknown): Promise<EditOutcome>;
+  /** Approves or declines; approving a hand-over may name who takes it. */
+  decideRequest(id: string, approve: boolean, note: string | null, newOwnerId: string | null): Promise<EditOutcome>;
+  withdrawRequest(id: string): Promise<EditOutcome>;
 }
 
 export { NOT_ALLOWED } from './dbErrors';

@@ -15,6 +15,7 @@ const KIND_LABEL: Record<AlertKind, string> = {
   blocked: 'Blocked',
   mention: 'Mention',
   summary: 'Summary',
+  request: 'Request',
 };
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -55,6 +56,7 @@ export function AlertsDialog({ onClose }: { onClose: () => void }) {
     if (n.taskId && readable.has(n.taskId)) return open({ kind: 'task', taskId: n.taskId });
     onClose();
     window.location.hash = n.kind === 'mention' ? 'chats' : 'my-day';
+    // A request's task may be hidden from the tree, but its answer buttons are on My day.
   }
 
   async function save() {

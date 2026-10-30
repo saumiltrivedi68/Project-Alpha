@@ -1,5 +1,20 @@
 import type { SpaceSnapshot } from '../snapshot';
-import type { Attachment, ChecklistItem, Member, NodeDependency, Role, Space, Task, TaskSize, TaskStatus, TreeNode, TreeVisibility } from '../types';
+import type {
+  Attachment,
+  ChecklistItem,
+  Member,
+  NodeDependency,
+  RequestKind,
+  RequestStatus,
+  Role,
+  Space,
+  Task,
+  TaskRequest,
+  TaskSize,
+  TaskStatus,
+  TreeNode,
+  TreeVisibility,
+} from '../types';
 
 // Row shapes exactly as the database returns them (snake_case column names).
 export interface SpaceRow {
@@ -62,6 +77,21 @@ export interface ChecklistRow {
   done: boolean;
   sort: number;
 }
+export interface RequestRow {
+  id: string;
+  space_id: string;
+  task_id: string;
+  kind: string;
+  from_member_id: string;
+  note: string | null;
+  proposed_due: string | null;
+  proposed_owner_member_id: string | null;
+  status: string;
+  decided_by_member_id: string | null;
+  decision_note: string | null;
+  decided_at: string | null;
+  created_at: string;
+}
 export interface AttachmentRow {
   id: string;
   task_id: string;
@@ -83,12 +113,15 @@ export interface SpaceRows {
   deps: DependencyRow[];
   checklist?: ChecklistRow[];
   attachments?: AttachmentRow[];
+  requests?: RequestRow[];
 }
 
 const ROLES: readonly Role[] = ['coordinator', 'head', 'sub_head', 'member'];
 const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'done', 'blocked'];
 const SIZES: readonly TaskSize[] = ['S', 'M', 'L'];
 const VISIBILITIES: readonly TreeVisibility[] = ['heads', 'team'];
+const KINDS: readonly RequestKind[] = ['extension', 'help', 'handover'];
+const REQUEST_STATUSES: readonly RequestStatus[] = ['pending', 'approved', 'declined', 'withdrawn'];
 
 function oneOf<T extends string>(allowed: readonly T[], value: string, fallback: T): T {
   return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -189,5 +222,23 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
       createdAt: a.created_at,
     }));
 
-  return { space, me, members, nodes, tasks, deps, checklist, attachments, today, demo: false };
+  const requests: TaskRequest[] = (rows.requests ?? [])
+    .filter((r) => (KINDS as readonly string[]).includes(r.kind) && (REQUEST_STATUSES as readonly string[]).includes(r.status))
+    .map((r) => ({
+      id: r.id,
+      spaceId: r.space_id,
+      taskId: r.task_id,
+      kind: r.kind as RequestKind,
+      fromMemberId: r.from_member_id,
+      note: r.note,
+      proposedDue: dateOnly(r.proposed_due),
+      proposedOwnerMemberId: r.proposed_owner_member_id,
+      status: r.status as RequestStatus,
+      decidedByMemberId: r.decided_by_member_id,
+      decisionNote: r.decision_note,
+      decidedAt: r.decided_at,
+      createdAt: r.created_at,
+    }));
+
+  return { space, me, members, nodes, tasks, deps, checklist, attachments, requests, today, demo: false };
 }

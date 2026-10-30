@@ -8,7 +8,7 @@ import type { SpaceSnapshot } from './snapshot';
  * builds the same alerts for the demo, which has no database.
  */
 
-export type AlertKind = 'due_soon' | 'overdue' | 'escalated' | 'blocked' | 'mention' | 'summary';
+export type AlertKind = 'due_soon' | 'overdue' | 'escalated' | 'blocked' | 'mention' | 'summary' | 'request';
 
 export interface AppNotification {
   id: string;
@@ -162,6 +162,18 @@ export function demoAlerts(s: SpaceSnapshot, now: string): AppNotification[] {
     if (t.ownerMemberId === me.id && left < 0) add(`overdue:${t.id}`, 'overdue', `Overdue: ${t.title}`, `It was due ${-left} ${left === -1 ? 'day' : 'days'} ago.`, t.id);
     if (isBoss && left <= -2) add(`boss:${t.id}`, 'escalated', `Overdue in your team: ${t.title}`, `${name(t.ownerMemberId)}'s task has not been touched since it was due.`, t.id);
     if (isCoordinator && left <= -4) add(`coord:${t.id}`, 'escalated', `Still overdue: ${t.title}`, `Untouched for ${-left} days.`, t.id);
+  }
+  // Requests: the asker's direct boss is asked; the asker hears the answer.
+  const title = (taskId: string) => s.tasks.find((t) => t.id === taskId)?.title ?? 'a task';
+  const ASKS = { extension: 'asks for more time', help: 'asks for help', handover: 'asks to hand over' } as const;
+  for (const r of s.requests) {
+    const asker = s.members.find((m) => m.id === r.fromMemberId);
+    if (r.status === 'pending' && asker?.parentMemberId === me.id) {
+      add(`request:${r.id}`, 'request', `${name(r.fromMemberId)} ${ASKS[r.kind]}: ${title(r.taskId)}`, r.note, r.taskId);
+    }
+    if ((r.status === 'approved' || r.status === 'declined') && r.fromMemberId === me.id) {
+      add(`answer:${r.id}`, 'request', `${r.status === 'approved' ? 'Approved' : 'Declined'}: ${title(r.taskId)}`, r.decisionNote, r.taskId);
+    }
   }
   if (['coordinator', 'head', 'sub_head'].includes(me.role)) {
     const mine = s.tasks.filter(

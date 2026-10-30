@@ -3,9 +3,11 @@ import type {
   ChecklistItem,
   Member,
   NodeDependency,
+  RequestKind,
   Role,
   Space,
   Task,
+  TaskRequest,
   TaskSize,
   TaskStatus,
   TreeNode,
@@ -253,5 +255,48 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     ['Share tech riders with Stage & sound', false],
   ]);
 
-  return { space, me: members[0], members, nodes, tasks, deps, checklist, attachments: [], today, demo: true };
+  // Requests waiting for an answer, and one already answered.
+  const taskId = (title: string) => tasks.find((t) => t.title === title)!.id;
+  const request = (
+    id: string,
+    title: string,
+    kind: RequestKind,
+    from: string,
+    note: string,
+    extra: Partial<TaskRequest> = {},
+  ): TaskRequest => ({
+    id: `req-${id}`,
+    spaceId: 'demo',
+    taskId: taskId(title),
+    kind,
+    fromMemberId: from,
+    note,
+    proposedDue: null,
+    proposedOwnerMemberId: null,
+    status: 'pending',
+    decidedByMemberId: null,
+    decisionNote: null,
+    decidedAt: null,
+    createdAt: `${addDays(today, -1)}T15:20:00+05:30`,
+    ...extra,
+  });
+  const requests: TaskRequest[] = [
+    request('help', 'Line-check schedule for Pronite 1', 'help', 'siddharth', 'Need someone who knows the console patch list for an hour.'),
+    request('handover', 'Truss load certificate', 'handover', 'nikhil', 'I am on the lighting rig all week. Kabir has time and knows the vendor.', {
+      proposedOwnerMemberId: 'kabir',
+    }),
+    request('more-time', 'Arrange green room for artists', 'extension', 'ayaan', 'The hostel wing keys are only handed over on the 9th.', {
+      proposedDue: addDays(today, 15),
+    }),
+    request('answered', 'Collect co-sponsor logos', 'extension', 'aman', 'Two sponsors are still choosing their logo versions.', {
+      proposedDue: addDays(today, 8),
+      status: 'approved',
+      decidedByMemberId: 'karthik',
+      decisionNote: 'Fine. Share the ones you have by Friday.',
+      decidedAt: `${addDays(today, -3)}T11:05:00+05:30`,
+      createdAt: `${addDays(today, -4)}T18:40:00+05:30`,
+    }),
+  ];
+
+  return { space, me: members[0], members, nodes, tasks, deps, checklist, attachments: [], requests, today, demo: true };
 }

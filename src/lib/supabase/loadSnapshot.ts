@@ -13,7 +13,7 @@ export async function loadSnapshot(
   userId: string,
   today: string,
 ): Promise<SpaceSnapshot | null> {
-  const [space, members, nodes, tasks, deps, checklist, attachments] = await Promise.all([
+  const [space, members, nodes, tasks, deps, checklist, attachments, requests] = await Promise.all([
     supabase
       .from('spaces')
       .select('id, name, event_date, tree_visibility, members_can_self_create, invite_code, timezone')
@@ -31,9 +31,15 @@ export async function loadSnapshot(
       .from('task_attachments')
       .select('id, task_id, space_id, path, name, size_bytes, mime, uploaded_by_member_id, created_at')
       .eq('space_id', spaceId),
+    supabase
+      .from('task_requests')
+      .select(
+        'id, space_id, task_id, kind, from_member_id, note, proposed_due, proposed_owner_member_id, status, decided_by_member_id, decision_note, decided_at, created_at',
+      )
+      .eq('space_id', spaceId),
   ]);
 
-  for (const result of [space, members, nodes, tasks, deps, checklist, attachments]) {
+  for (const result of [space, members, nodes, tasks, deps, checklist, attachments, requests]) {
     if (result.error) throw new Error(result.error.message);
   }
   if (!space.data) return null;
@@ -54,6 +60,7 @@ export async function loadSnapshot(
     deps: deps.data ?? [],
     checklist: checklist.data ?? [],
     attachments: attachments.data ?? [],
+    requests: requests.data ?? [],
   } as SpaceRows;
 
   return buildSnapshot(rows, userId, today);

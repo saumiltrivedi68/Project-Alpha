@@ -54,6 +54,28 @@ export interface Task {
   doneAt: string | null;
 }
 
+export type RequestKind = 'extension' | 'help' | 'handover';
+export type RequestStatus = 'pending' | 'approved' | 'declined' | 'withdrawn';
+
+/** A task's owner asking the people above them for more time, for help, or to hand it over. */
+export interface TaskRequest {
+  id: string;
+  spaceId: string;
+  taskId: string;
+  kind: RequestKind;
+  fromMemberId: string;
+  note: string | null;
+  /** More time: the new due date asked for. */
+  proposedDue: string | null;
+  /** Hand over: who the asker suggests, then who it went to once approved. */
+  proposedOwnerMemberId: string | null;
+  status: RequestStatus;
+  decidedByMemberId: string | null;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
 /** `nodeId` cannot finish until `waitsOnNodeId` does. */
 export interface NodeDependency {
   id: string;

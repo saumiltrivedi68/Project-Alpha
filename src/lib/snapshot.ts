@@ -1,4 +1,4 @@
-import type { Attachment, ChecklistItem, Member, NodeDependency, Space, Task, TreeNode } from './types';
+import type { Attachment, ChecklistItem, Member, NodeDependency, Space, Task, TaskRequest, TreeNode } from './types';
 
 /** Everything one screen needs about one space, as seen by the signed-in member. */
 export interface SpaceSnapshot {
@@ -12,6 +12,8 @@ export interface SpaceSnapshot {
   deps: NodeDependency[];
   checklist: ChecklistItem[];
   attachments: Attachment[];
+  /** Requests this person sent, or may answer because they are above the asker. */
+  requests: TaskRequest[];
   /** Today, YYYY-MM-DD, taken once on the server so server and browser agree. */
   today: string;
   /** True when the data is made-up sample data. */

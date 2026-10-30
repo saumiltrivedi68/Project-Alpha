@@ -2,7 +2,7 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 8, requests (extension, help, hand over).
+Next: Phase 9, private messages (end-to-end encrypted).
 
 To run it with real people, follow `docs/SETUP.md`.
 
@@ -93,6 +93,21 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - The sample data now has an uneven team: in Show Management, Dhruv carries far more than average and Kabir Malik, a new volunteer, has nothing yet.
 - Tests: 238 pass. The workload rules were broken on purpose 11 times; three were first missed (the thresholds and a done date ahead of today), the tests were tightened, and all 11 are caught. Browser script: 23 checks, including the full hand-over (Dhruv's load drops from 9 to 7, Kabir's note clears) and the phone layout. Phases 3 to 6 scripts pass again (20, 32, 31, 33).
 
+## Phase 8: requests (done, 30 October 2026)
+
+- The owner of a task can ask for more time (a new date), for help (saying what they need), or to hand it over (optionally suggesting who to). "More time" and "hand over" are offered only when the owner cannot make that change themselves; help is always offered.
+- The owner's direct boss gets an alert; anyone above the asker can answer. Approving with a note or declining with a reason both alert the asker.
+- Approving makes the change at once: the due date moves, or the task goes to the new owner. For a hand-over, the person approving picks from the people they may give tasks to, starting with the asker's suggestion.
+- My day shows "Waiting for your answer" and "Your requests" at the top. Each task shows its own requests and their answers. The asker can withdraw a request that is still waiting.
+- `supabase/migrations/0006_requests.sql`:
+  - only the owner asks, about their own unfinished task, and only if someone is above them;
+  - one waiting request of each kind per task;
+  - only the asker and the people above them see a request, and only those above can answer;
+  - an answer is final, and a request cannot be edited once sent;
+  - approving goes through `decide_request`, which runs as the person answering, so a request can never do more than they could do by hand. It cannot be marked approved without the change being made, and it refuses if the task changed hands since the request was sent.
+- Tests: 268 pass. 20 request rules were broken on purpose; one was first missed (the test used someone who could not see the task at all), the test was tightened, and all 20 are caught. Browser script: 28 checks, the full round trip on laptop and phone; Phases 3 to 7 scripts pass again (20, 32, 31, 33, 23).
+- Found while testing: `npm run typecheck` could pass on stale results, because TypeScript's incremental cache (`tsconfig.tsbuildinfo`, not in git) was out of date. Earlier phases were safe because each clean `next build` runs a full type check. Every check now starts with the cache deleted.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
@@ -106,4 +121,5 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - The spaces list, join page and a real space were not seen in a browser: without Supabase they redirect to sign-in. The space view's empty state and invite box were checked through a temporary preview page.
 - Alerts against real services: pg_cron and pg_net on Supabase calling the app, real push delivery through Google, Mozilla or Apple push servers, and email through Resend or Brevo. The request formats were copied from each provider's own SDK source; the delivery planning, quiet hours and the route's secret check have unit tests; nothing has been sent for real.
 - Push on an actual iPhone (home-screen app) and Android phone.
+- Requests against real Supabase: the server actions and `decide_request` over the network. The rules are tested in PGlite.
 - Antaragni team names come from public listings found by search; antaragni.in could not be reached from this workspace to confirm them.

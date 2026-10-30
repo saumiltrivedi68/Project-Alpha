@@ -26,8 +26,9 @@ section says where) and replace it in Vercel.
 1. Create an account at supabase.com and a new project. Pick the region closest to
    your users (Mumbai for India). Save the database password in a password manager.
 2. **Run the migrations, in order.** In the dashboard, open SQL Editor, and paste and
-   run each file from `supabase/migrations/` one at a time: `0001_init.sql`, then
-   `0002…`, `0003…`, `0004…`, `0005_alerts.sql`. Each should finish with "Success".
+   run each file from `supabase/migrations/` one at a time, in number order, starting
+   with `0001_init.sql` and ending with the highest number. Each should finish with
+   "Success".
    (With the Supabase CLI installed, `supabase link` then `supabase db push` does the same.)
 3. Project Settings → API (or "API Keys"). Copy:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`

@@ -18,6 +18,14 @@ const OWN_MESSAGES = [
   'who created a space cannot change',
   'this task has already been claimed',
   'not a member of this space',
+  'ask for a date after the current due date',
+  'choose someone else to take the task over',
+  'a request cannot be changed once sent',
+  'this request has already been answered',
+  'only the person who asked can withdraw a request',
+  'only someone above the person who asked can answer',
+  'the task has changed since this request was sent',
+  'request not found',
 ];
 
 const sentence = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}.`;
@@ -33,6 +41,8 @@ export function friendlyError(message: string | null | undefined): string {
   if (m.includes('tasks_reason_length')) return `Keep the reason under ${LIMITS.reason} characters.`;
   if (m.includes('duplicate key') && m.includes('node_dependencies')) return 'This team already waits on that one.';
   if (m.includes('node_dependencies_check')) return 'A team cannot wait on itself.';
+  if (m.includes('task_requests_one_open')) return 'You have already asked. Wait for an answer, or withdraw it first.';
+  if (m.includes('task_requests') && m.includes('check')) return 'Fill in what the request needs: a new date for more time, or a note saying what help you need.';
   if (m.includes('foreign key')) return 'Something this points to no longer exists. Refresh and try again.';
   return 'That was not saved. Please try again.';
 }

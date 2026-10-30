@@ -8,6 +8,7 @@ import { DAY_GROUP_LABEL, myDay, openBoard, taskExtras } from '@/lib/views';
 import { useEdit } from './edit/EditContext';
 import { nodePath } from './edit/labels';
 import { Icon } from './Icon';
+import { RequestsInbox } from './requests/Requests';
 
 const STATE: Record<TaskStatus, string> = { todo: 'To do', doing: 'Doing', done: 'Done', blocked: 'Blocked' };
 
@@ -66,6 +67,8 @@ export function MyDay({ tasks, onBoard }: { tasks: Task[]; onBoard: () => void }
   const count = groups.reduce((n, g) => n + g.tasks.length, 0);
   if (count === 0) {
     return (
+      <div className="viewList">
+      <RequestsInbox />
       <section className="empty">
         <h3>Nothing on your plate</h3>
         <p>Tasks given to you, or that you claim, show up here with the most urgent first. The open board has work nobody has taken yet.</p>
@@ -76,10 +79,12 @@ export function MyDay({ tasks, onBoard }: { tasks: Task[]; onBoard: () => void }
           </button>
         </div>
       </section>
+      </div>
     );
   }
   return (
     <div className="viewList">
+      <RequestsInbox />
       {groups.map((g) => (
         <section key={g.group} className="panel" aria-labelledby={`group-${g.group}`}>
           <div className="panelHead">

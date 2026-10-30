@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import * as A from '@/app/spaces/edit-actions';
 import * as E from '@/lib/edits';
+import * as R from '@/lib/requests';
 import type { Applied, EditOutcome, Editor } from '@/lib/edits';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { createClient } from '@/lib/supabase/client';
@@ -110,6 +111,12 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
         },
         deleteAttachment: (id) => local((s) => E.deleteAttachment(s, id)),
         attachmentUrl: async (a) => a.path,
+        askRequest: async (raw) => {
+          const input = R.parseRequestInput(raw);
+          return input.ok ? local((s) => R.askRequest(s, input.value)) : input;
+        },
+        decideRequest: (id, approve, note, newOwnerId) => local((s) => R.decideRequest(s, id, approve, note, newOwnerId)),
+        withdrawRequest: (id) => local((s) => R.withdrawRequest(s, id)),
       };
     }
     return {
@@ -146,6 +153,9 @@ export function useSpaceEditor(initial: SpaceSnapshot): {
         }
       },
       deleteAttachment: (id) => real(() => A.deleteAttachmentAction(spaceId, id)),
+      askRequest: (raw) => real(() => A.askRequestAction(spaceId, raw)),
+      decideRequest: (id, approve, note, newOwnerId) => real(() => A.decideRequestAction(spaceId, id, approve, note, newOwnerId)),
+      withdrawRequest: (id) => real(() => A.withdrawRequestAction(spaceId, id)),
       attachmentUrl: async (a) => {
         const { data } = await createClient().storage.from('attachments').createSignedUrl(a.path, 300);
         return data?.signedUrl ?? null;

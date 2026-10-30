@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { friendlyError, NOT_ALLOWED } from '@/lib/dbErrors';
+import { parseRequestInput, REQUEST_NOTE_LIMIT } from '@/lib/requests';
 import type { EditOutcome } from '@/lib/edits';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseEnv } from '@/lib/supabase/env';
@@ -327,4 +328,61 @@ export async function deleteAttachmentAction(spaceId: string, attachmentId: stri
   const removed = await s.supabase.storage.from('attachments').remove([row.data.path as string]);
   if (removed.error || !removed.data?.length) return { ok: false, error: NOT_ALLOWED };
   return done(spaceId, await s.supabase.from('task_attachments').delete().eq('id', attachmentId).select('id'));
+}
+
+// ---------------------------------------------------------------- requests
+
+export async function askRequestAction(spaceId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseRequestInput(raw);
+  if (!input.ok) return invalid(input);
+  const { taskId, kind, note, proposedDue, proposedOwnerMemberId } = input.value;
+  if (!ids(taskId, proposedOwnerMemberId)) return BAD_REQUEST;
+  const { data: me } = await s.supabase.from('members').select('id').eq('space_id', spaceId).eq('user_id', s.userId).maybeSingle();
+  if (!me) return { ok: false, error: NOT_ALLOWED };
+  const result = await s.supabase
+    .from('task_requests')
+    .insert({
+      space_id: spaceId,
+      task_id: taskId,
+      kind,
+      from_member_id: me.id,
+      note,
+      proposed_due: proposedDue,
+      proposed_owner_member_id: proposedOwnerMemberId,
+    })
+    .select('id');
+  return done(spaceId, result);
+}
+
+export async function decideRequestAction(
+  spaceId: string,
+  requestId: string,
+  approve: boolean,
+  note: string | null,
+  newOwnerId: string | null,
+): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(requestId, newOwnerId) || typeof approve !== 'boolean') return BAD_REQUEST;
+  const trimmed = typeof note === 'string' ? note.trim() || null : null;
+  if (trimmed && trimmed.length > REQUEST_NOTE_LIMIT) return { ok: false, error: `Keep the note under ${REQUEST_NOTE_LIMIT} characters.` };
+  const { error } = await s.supabase.rpc('decide_request', {
+    p_request: requestId,
+    p_approve: approve,
+    p_note: trimmed,
+    p_new_owner: newOwnerId,
+  });
+  if (error) return { ok: false, error: friendlyError(error.message) };
+  revalidatePath(`/spaces/${spaceId}`);
+  return { ok: true };
+}
+
+export async function withdrawRequestAction(spaceId: string, requestId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(requestId)) return BAD_REQUEST;
+  const result = await s.supabase.from('task_requests').update({ status: 'withdrawn' }).eq('id', requestId).select('id');
+  return done(spaceId, result);
 }

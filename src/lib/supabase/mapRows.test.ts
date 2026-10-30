@@ -79,6 +79,25 @@ describe('buildSnapshot', () => {
     expect(snap.attachments[0]).toMatchObject({ taskId: 't1', sizeBytes: 2048, uploadedByMemberId: 'm1' });
   });
 
+  it('maps requests and drops any with a kind or status it does not know', () => {
+    const r = rows();
+    const req = {
+      id: 'r1', space_id: 's1', task_id: 't1', kind: 'extension', from_member_id: 'm2', note: 'Vans are booked out',
+      proposed_due: '2026-11-05', proposed_owner_member_id: null, status: 'pending', decided_by_member_id: null,
+      decision_note: null, decided_at: null, created_at: '2026-10-30T10:00:00Z',
+    };
+    r.requests = [req, { ...req, id: 'r2', kind: 'nap' }, { ...req, id: 'r3', status: 'maybe' }];
+    const snap = buildSnapshot(r, 'u1', '2026-10-30')!;
+    expect(snap.requests).toEqual([
+      {
+        id: 'r1', spaceId: 's1', taskId: 't1', kind: 'extension', fromMemberId: 'm2', note: 'Vans are booked out',
+        proposedDue: '2026-11-05', proposedOwnerMemberId: null, status: 'pending', decidedByMemberId: null,
+        decisionNote: null, decidedAt: null, createdAt: '2026-10-30T10:00:00Z',
+      },
+    ]);
+    expect(buildSnapshot(rows(), 'u1', '2026-10-30')!.requests).toEqual([]);
+  });
+
   it('cuts a timestamp down to a date and falls back on unknown values', () => {
     const r = rows();
     r.space.event_date = '2026-11-20T00:00:00+00:00';

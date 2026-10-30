@@ -2443,6 +2443,12 @@ input[type='date'] {
 .alertKind.summary i {
   height: 2px;
 }
+.alertKind.request {
+  color: var(--accent);
+}
+.alertKind.request i {
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 40% 70%, 0 100%);
+}
 .pushRow {
   display: flex;
   flex-wrap: wrap;
@@ -2779,4 +2785,145 @@ input[type='date'] {
   .loadDetail {
     padding-left: var(--s3);
   }
+}
+
+/* ---------- requests ---------- */
+.requestsPanel .requestGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--s3);
+  padding: var(--s3);
+}
+.requestCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--raised);
+  min-width: 0;
+}
+.requestCard.approved {
+  border-left-color: var(--ok);
+}
+.requestCard.declined,
+.requestCard.withdrawn {
+  border-left-color: var(--line-strong);
+}
+.requestTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.requestKind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.requestKind i {
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+}
+.requestKind.extension i {
+  border-radius: 50%;
+  background: none;
+  border: 2px solid currentColor;
+}
+.requestKind.help i {
+  clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
+}
+.requestKind.handover i {
+  clip-path: polygon(0 30%, 55% 30%, 55% 0, 100% 50%, 55% 100%, 55% 70%, 0 70%);
+}
+.requestStatus {
+  font: 500 11px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  color: var(--muted);
+}
+.requestStatus.pending {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.requestStatus.approved {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.requestTask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: var(--tap);
+  margin: 0 calc(-1 * var(--s2));
+  padding: 0 var(--s2);
+  font: 600 15px/1.3 var(--sans);
+  text-align: left;
+  color: var(--text);
+  border-radius: var(--radius);
+}
+.requestTask:hover {
+  background: var(--panel);
+}
+.requestWhat {
+  font-size: 13.5px;
+}
+.requestWhat .mono {
+  font-size: 12px;
+  color: var(--muted);
+}
+.requestNote,
+.requestAnswer {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.requestAnswer {
+  color: var(--text);
+}
+.requestCard .buttonRow {
+  margin-top: 4px;
+}
+.requestAnswerForm,
+.askForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+.requestAnswerForm .hint,
+.askForm .hint {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.taskRequests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.askRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.askRow > .label,
+.askForm > .label {
+  color: var(--muted);
+}
+.askForm {
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
