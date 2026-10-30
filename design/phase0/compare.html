@@ -1,0 +1,219 @@
+<meta charset="utf-8">
+<title>Sangam visual directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a quiet contact sheet. One band per direction; laptop and phone shots share a row height so they compare at a glance. */
+:root {
+  --bg: #f4f4f2; --surface: #ffffff; --fg: #1a1b1c; --muted: #5c5f63; --line: #dcdcd8; --accent: #1a1b1c; --on-accent: #ffffff;
+  --sans: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #141516; --surface: #1c1d1f; --fg: #ececea; --muted: #a2a5a8; --line: #2f3133; --accent: #ececea; --on-accent: #141516; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #141516; --surface: #1c1d1f; --fg: #ececea; --muted: #a2a5a8; --line: #2f3133; --accent: #ececea; --on-accent: #141516; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.55 var(--sans); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; }
+h1, h2, h3, p, ul { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+.eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+header { display: grid; gap: 14px; max-width: 70ch; }
+header h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; font-weight: 700; letter-spacing: -.02em; }
+header p { color: var(--muted); }
+header p b { color: var(--fg); font-weight: 600; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 28px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.barIn { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-block: 10px; }
+.jump { display: flex; gap: 4px; flex-wrap: wrap; }
+.jump a { text-decoration: none; font-weight: 600; font-size: 14.5px; padding: 10px 12px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; border-radius: 6px; }
+.jump a:hover { background: var(--surface); }
+.jump .l { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--fg); border-radius: 4px; font-size: 13px; }
+.seg { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--surface); }
+.seg button { font: 600 13.5px var(--sans); color: var(--muted); background: none; border: 0; padding: 0 14px; min-height: 38px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.dir { padding-top: 44px; scroll-margin-top: 70px; display: grid; gap: 22px; }
+.dirHead { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 48px; align-items: start; }
+.dirHead h2 { font-size: clamp(26px, 3.6vw, 34px); line-height: 1.1; font-weight: 700; letter-spacing: -.015em; display: flex; align-items: center; gap: 14px; }
+.dirHead h2 .l { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--fg); border-radius: 6px; font-size: 22px; flex: none; }
+.dirHead .lede { margin-top: 10px; max-width: 60ch; }
+.facts { display: grid; gap: 12px; font-size: 14.5px; }
+.facts div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.facts dt, .facts .k { font-weight: 600; color: var(--muted); }
+.swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sw { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--line); }
+.screens { display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: minmax(0, 1600fr) minmax(0, 462fr); gap: 14px; align-items: start; }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figure a.img { display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+figcaption a { font-weight: 600; color: var(--fg); }
+.pros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; font-size: 15px; }
+.pros h3 { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.pros ul { padding-left: 18px; display: grid; gap: 4px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 52px 0 0; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 48px; padding-top: 36px; font-size: 15px; }
+.notes h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.notes ul { padding-left: 18px; display: grid; gap: 6px; }
+.notes p + p { margin-top: 8px; }
+.shape { display: inline-block; width: 10px; height: 10px; background: var(--fg); vertical-align: 0; margin: 0 2px; }
+.shape.c { border-radius: 50%; } .shape.d { transform: rotate(45deg) scale(.85); }
+.reply { margin-top: 40px; padding: 20px 22px; border: 2px solid var(--fg); border-radius: 8px; max-width: 70ch; }
+.reply h3 { font-size: 20px; margin-bottom: 6px; }
+@media (max-width: 760px) {
+  .dirHead, .pros { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr; }
+  .row figure.phone { max-width: 300px; }
+  .seg { margin-left: 0; }
+  .bar { position: static; }
+  .dir { scroll-margin-top: 12px; }
+  .facts div { grid-template-columns: 92px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Sangam · Phase 0 · 30 October 2026</span>
+    <h1>Three ways Sangam could look</h1>
+    <p>The tree map and a group chat, drawn three different ways, each on a laptop (1440 × 900) and a phone (390 × 844), in light and dark. The content is the same in all three, so you are comparing the design, not the data. <b>Pick one and reply with its letter.</b> Nothing else gets built until you do.</p>
+  </header>
+
+  <nav class="bar" aria-label="Directions and theme">
+    <div class="barIn">
+      <div class="jump">
+        <a href="#paper"><span class="l">A</span>Paper</a>
+        <a href="#control"><span class="l">B</span>Control room</a>
+        <a href="#poster"><span class="l">C</span>Poster lanes</a>
+      </div>
+      <div class="seg" role="group" aria-label="Theme of the screenshots">
+        <button type="button" id="th-native" data-mode="native" aria-pressed="true">As designed</button>
+        <button type="button" id="th-light" data-mode="light" aria-pressed="false">Light</button>
+        <button type="button" id="th-dark" data-mode="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </nav>
+
+  <section class="dir" id="paper" data-dir="a" data-native="light">
+    <div class="dirHead">
+      <div>
+        <h2><span class="l">A</span>Paper</h2>
+        <p class="lede">Editorial and calm. A warm paper ground, serif headings, and hairline rules instead of boxes. The tree reads like a printed contents page, and "waits on" links become numbered footnotes. The chat is set like a letters column, with no bubbles; your own messages carry an ink rule down the left.</p>
+      </div>
+      <div class="facts">
+        <div><span class="k">Type</span><span>Newsreader (headings), Source Sans 3 (everything you tap)</span></div>
+        <div><span class="k">Colour</span><span class="swatches"><span class="sw" style="background:#f3eee2"></span><span class="sw" style="background:#211e19"></span><span class="sw" style="background:#1f4870"></span>Paper, ink, one ink-blue accent</span></div>
+        <div><span class="k">Made for</span><span>Reading and planning in the weeks before the fest</span></div>
+      </div>
+    </div>
+    <div class="screens"></div>
+    <div class="pros">
+      <div><h3>Good at</h3><ul><li>Long lists stay readable; very little visual noise.</li><li>Feels considered and specific to this fest, not like a generic tool.</li><li>The plainest privacy notes: full sentences, in place.</li></ul></div>
+      <div><h3>Weaker at</h3><ul><li>Slower to scan at 1 am on event night than B.</li><li>Footnotes are quieter than arrows, so a dependency is easier to miss.</li><li>Closest to the "warm paper and serif" look that many sites use now.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="dir" id="control" data-dir="b" data-native="dark">
+    <div class="dirHead">
+      <div>
+        <h2><span class="l">B</span>Control room</h2>
+        <p class="lede">Dark-first and dense, like an operations desk. A status strip runs across the top. Every team and sub-team shows one small square per task: done, open, overdue or blocked. "Waits on" links are routed arrows that never cross a box, and what needs attention is a table. The chat is compact, one line per message with the time in a gutter.</p>
+      </div>
+      <div class="facts">
+        <div><span class="k">Type</span><span>IBM Plex Sans Condensed, IBM Plex Mono for every number and time</span></div>
+        <div><span class="k">Colour</span><span class="swatches"><span class="sw" style="background:#0d1012"></span><span class="sw" style="background:#e2e6e8"></span><span class="sw" style="background:#5cc8df"></span>Near-black, one signal-cyan accent</span></div>
+        <div><span class="k">Made for</span><span>Heads and the coordinator watching a lot of moving work, and event day</span></div>
+      </div>
+    </div>
+    <div class="screens"></div>
+    <div class="pros">
+      <div><h3>Good at</h3><ul><li>The most information per screen; overdue and blocked work jumps out.</li><li>Task squares show the shape of each team's load before you read a number.</li><li>Comfortable at night and on event day.</li></ul></div>
+      <div><h3>Weaker at</h3><ul><li>Can feel like a tool for operators rather than for 300 volunteers.</li><li>The compact chat is less friendly for casual members than C's.</li><li>Small type on the phone; needs care to keep everything 44px to tap.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="dir" id="poster" data-dir="c" data-native="light">
+    <div class="dirHead">
+      <div>
+        <h2><span class="l">C</span>Poster lanes</h2>
+        <p class="lede">My own direction, and the boldest. Each team is a horizontal lane. Its sub-teams are blocks sized by how much work they hold and filled by how much is done; blocked blocks are hatched as well as labelled. Big condensed headings and heavy black rules, like a fest poster. The chat uses the messenger layout everyone already knows, with your messages on the right in cobalt.</p>
+      </div>
+      <div class="facts">
+        <div><span class="k">Type</span><span>Archivo, condensed and heavy for headings, normal width for text</span></div>
+        <div><span class="k">Colour</span><span class="swatches"><span class="sw" style="background:#f6f6f2"></span><span class="sw" style="background:#0c0c0c"></span><span class="sw" style="background:#2140d9"></span>Near-white, black, one cobalt accent</span></div>
+        <div><span class="k">Made for</span><span>Students on phones who open the app for a few seconds at a time</span></div>
+      </div>
+    </div>
+    <div class="screens"></div>
+    <div class="pros">
+      <div><h3>Good at</h3><ul><li>Clearest at a glance on a phone; where the work sits is visible from block sizes.</li><li>The chat needs no learning: it behaves like WhatsApp.</li><li>Has energy; looks like it belongs to a fest.</li></ul></div>
+      <div><h3>Weaker at</h3><ul><li>The loudest of the three; capitals need short names to work.</li><li>Very uneven teams squeeze small blocks (they get a minimum width).</li><li>"Waits on" is a label inside the block, not a drawn line.</li></ul></div>
+    </div>
+  </section>
+
+  <hr>
+  <div class="notes">
+    <div>
+      <h3>The same in all three</h3>
+      <ul>
+        <li>Status is always a shape and a word: <span class="shape c"></span> On track, <span class="shape d"></span> At risk, <span class="shape"></span> Blocked. Green, amber and red are used only for status.</li>
+        <li>One icon set, drawn for Sangam. No emoji; reactions are words ("Seen", "+1", "On it").</li>
+        <li>Fonts are files in the project, not loaded from Google.</li>
+        <li>Every group chat says, under the message box, that it is encrypted in transit and at rest but <b>not end-to-end</b>. Private chats are listed apart and marked end-to-end encrypted; those screens are not drawn yet.</li>
+        <li>All colour pairs pass WCAG AA contrast (4.5:1) in both themes.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>About the sample content</h3>
+      <p>Team and event names are Antaragni's own: Marketing, Public Relations, Events, Competitions, Show Management, Finance, Hospitality &amp; Transport; Pronites, Kavi Sammelan &amp; Mushaira, Synchronicity, Comedy Night, Mridaksh. They come from public listings. I could not open antaragni.in from here, so check them against this year's team list.</p>
+      <p>How teams split into sub-teams, every person's name, and every task are invented. The stage photo is a drawing standing in for a real photo.</p>
+    </div>
+    <div>
+      <h3>What these are not</h3>
+      <ul>
+        <li>Static mock-ups. Buttons do nothing, and none of this is in the app yet.</li>
+        <li>Reaction chips are 28–32px tall in all three; the chosen direction will make them 44px.</li>
+        <li>Mixing is possible ("B's tree with C's chat"), but I would then redraw them as one system before building.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="reply">
+    <h3>Your choice</h3>
+    <p>Reply with <b>A</b>, <b>B</b> or <b>C</b>, plus anything you want changed. Next I turn the chosen direction into design tokens and components and apply them to the screens that already exist (Phase 2 of the brief).</p>
+  </div>
+</div>
+
+<script>
+const SIZES = { laptop: '1440 × 900', phone: '390 × 844' };
+const SCREENS = [['tree', 'Tree map'], ['chat', 'Group chat']];
+let mode = 'native';
+try { mode = localStorage.getItem('sangam-p0-theme') || 'native'; } catch (e) {}
+
+function render() {
+  document.querySelectorAll('.dir').forEach((sec) => {
+    const d = sec.dataset.dir;
+    const theme = mode === 'native' ? sec.dataset.native : mode;
+    sec.querySelector('.screens').innerHTML = SCREENS.map(([s, label]) => `
+      <div class="row">${['laptop', 'phone'].map((sz) => {
+        const src = `shots/${d}-${s}-${sz}-${theme}.jpg`;
+        return `<figure class="${sz}">
+          <a class="img" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Direction ${d.toUpperCase()}, ${label.toLowerCase()} on a ${sz}, ${theme} theme" loading="lazy" width="${sz === 'laptop' ? 1440 : 390}" height="${sz === 'laptop' ? 900 : 844}"></a>
+          <figcaption><span>${label} · ${sz === 'laptop' ? 'Laptop' : 'Phone'} · ${theme}</span>${sz === 'laptop' ? `<a href="${d}.html#${s}-${theme}" target="_blank" rel="noopener">Open live mock-up</a>` : ''}</figcaption>
+        </figure>`;
+      }).join('')}</div>`).join('');
+  });
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  try { localStorage.setItem('sangam-p0-theme', mode); } catch (e) {}
+  render();
+}));
+render();
+</script>

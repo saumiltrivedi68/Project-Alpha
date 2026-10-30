@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A: Paper</title>
+<style>
+@font-face { font-family: 'Newsreader'; src: url(fonts/newsreader-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Newsreader'; src: url(fonts/newsreader-latin-400-italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: 'Newsreader'; src: url(fonts/newsreader-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: block; }
+@font-face { font-family: 'Newsreader'; src: url(fonts/newsreader-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'Source Sans 3'; src: url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Source Sans 3'; src: url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'Source Sans 3'; src: url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: block; }
+
+:root {
+  --paper: #f3eee2; --sheet: #faf7ef; --ink: #211e19; --ink2: #463f34; --muted: #6b6356;
+  --rule: #d3c8b2; --rule-soft: #e4dccb; --accent: #1f4870; --on-accent: #fbf8f1; --accent-tint: #1f48701a;
+  --ok: #2c6a3b; --risk: #925400; --blocked: #a2301c; --mention: #1f487014;
+  --serif: 'Newsreader', Georgia, serif; --sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --paper: #191713; --sheet: #211e19; --ink: #ede6d6; --ink2: #d3cab8; --muted: #a69d8c;
+  --rule: #3d372d; --rule-soft: #2d2922; --accent: #9dbde0; --on-accent: #14120e; --accent-tint: #9dbde01f;
+  --ok: #74c58c; --risk: #e5a54a; --blocked: #f2806b; --mention: #9dbde01a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.shp.ok { fill: var(--ok); } .shp.risk { fill: var(--risk); } .shp.blocked { fill: var(--blocked); }
+.mark { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.mark.ok { color: var(--ok); } .mark.risk { color: var(--risk); } .mark.blocked { color: var(--blocked); }
+.kicker { font: 600 11.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ico { flex: none; }
+
+/* ---------- top bar ---------- */
+.top { display: flex; align-items: center; gap: 28px; height: 56px; padding: 0 32px; border-bottom: 1px solid var(--rule); }
+.brand { font: italic 500 22px/1 var(--serif); letter-spacing: -.01em; }
+.nav { display: flex; gap: 4px; }
+.nav a { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; color: var(--ink2); text-decoration: none; font-weight: 600; font-size: 14px; border-bottom: 2px solid transparent; }
+.nav a.on { color: var(--ink); border-bottom-color: var(--ink); }
+.nav .count { font: 600 11px/1 var(--sans); background: var(--accent); color: var(--on-accent); border-radius: 9px; padding: 3px 6px; }
+.topR { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.iconBtn { width: 44px; height: 44px; display: inline-grid; place-items: center; color: var(--ink2); border-radius: 22px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ink); color: var(--paper); font: 600 12px/1 var(--sans); letter-spacing: .02em; flex: none; }
+
+/* ---------- tree, laptop ---------- */
+.page { display: grid; grid-template-columns: 1fr 360px; min-height: calc(100vh - 56px); }
+.main { padding: 28px 32px 40px; min-width: 0; }
+.mast { display: flex; align-items: flex-end; gap: 40px; padding-bottom: 18px; border-bottom: 3px double var(--rule); }
+.mast h1 { font: 500 46px/1 var(--serif); letter-spacing: -.02em; margin-top: 10px; }
+.mast .lede { font: 400 17px/1.4 var(--serif); color: var(--ink2); max-width: 46ch; margin-top: 10px; }
+.mast .lede b { font-weight: 600; color: var(--ink); }
+.count-down { margin-left: auto; text-align: right; }
+.count-down .big { font: 400 64px/0.9 var(--serif); letter-spacing: -.03em; }
+.count-down .small { font: italic 400 16px/1.2 var(--serif); color: var(--muted); }
+.cols { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 22px; }
+.col { padding: 0 16px; border-left: 1px solid var(--rule-soft); }
+.col:first-child { padding-left: 0; border-left: 0; }
+.team { padding-bottom: 12px; border-bottom: 1px solid var(--ink); min-height: 120px; display: flex; flex-direction: column; gap: 6px; }
+.team h2 { font: 500 20px/1.15 var(--serif); letter-spacing: -.01em; min-height: 2.3em; }
+.team .who { font-size: 13px; color: var(--muted); }
+.team .meta { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.team .frac { font-size: 13px; color: var(--ink2); }
+.rule-bar { height: 3px; background: var(--rule-soft); margin-top: 6px; }
+.rule-bar i { display: block; height: 100%; background: var(--ink2); }
+.kid { display: block; width: 100%; text-align: left; padding: 10px 0 10px; border-bottom: 1px dotted var(--rule); min-height: 64px; }
+.kid.sel { box-shadow: inset 3px 0 0 var(--accent) !important; padding-left: 10px; }
+.kid .nm { font: 400 15.5px/1.25 var(--serif); color: var(--ink); }
+.kid sup { font: 600 10px/1 var(--sans); color: var(--accent); margin-left: 2px; }
+.kid .ln { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+.kid .fr { font-size: 12.5px; color: var(--muted); }
+.kid.sel { background: var(--accent-tint); outline: 0; }
+.kid.sel .nm { font-weight: 600; }
+.notes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font: 400 14px/1.4 var(--serif); color: var(--ink2); }
+.notes sup { font: 600 10px var(--sans); color: var(--accent); margin-right: 4px; }
+.legend { display: flex; gap: 18px; align-items: center; margin-top: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.legend .mark { font-weight: 400; color: var(--muted); }
+.attn { margin-top: 30px; }
+.attn h3 { font: 500 24px/1.2 var(--serif); }
+.attn .sub { font: italic 400 15px var(--serif); color: var(--muted); margin-left: 10px; }
+.attn ol { margin-top: 10px; counter-reset: n; columns: 2; column-gap: 40px; }
+.attn li { counter-increment: n; display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--rule-soft); break-inside: avoid; }
+.attn li::before { content: counter(n); font: 400 20px/1 var(--serif); color: var(--muted); grid-row: span 2; }
+.attn .t { font-weight: 600; }
+.attn .d { font-size: 13px; color: var(--muted); grid-column: 2; }
+.attn .due { font-size: 13px; font-weight: 600; text-align: right; }
+.attn .due.late { color: var(--blocked); }
+.waitsvg { display: none; }
+
+.side { border-left: 1px solid var(--rule); background: var(--sheet); padding: 28px 28px 40px; }
+.crumb { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 2px; }
+.side h2 { font: 500 30px/1.1 var(--serif); letter-spacing: -.01em; margin-top: 8px; }
+.side .led { font-size: 14px; color: var(--ink2); margin-top: 6px; }
+.figs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 6px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.figs div { padding: 10px 0 10px 12px; border-left: 1px solid var(--rule-soft); }
+.figs div:first-child { border-left: 0; padding-left: 0; }
+.figs b { display: block; font: 400 32px/1 var(--serif); }
+.figs span { font-size: 12.5px; color: var(--muted); }
+.figs .late b { color: var(--blocked); }
+.waits { font: italic 400 15px/1.4 var(--serif); color: var(--ink2); padding: 10px 0 4px; }
+.tasks { margin-top: 14px; }
+.tasks li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+.tasks .tt { font-weight: 600; font-size: 14.5px; }
+.tasks .done .tt { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--rule); font-weight: 400; }
+.tasks .sub { font-size: 13px; color: var(--muted); }
+.tasks .why { grid-column: 1 / -1; font: italic 400 14px var(--serif); color: var(--blocked); }
+.st { font-size: 12.5px; font-weight: 600; color: var(--ink2); text-align: right; }
+.st.blocked { color: var(--blocked); }
+.st .box { display: inline-block; width: 9px; height: 9px; border: 1.5px solid currentColor; margin-right: 5px; vertical-align: -1px; }
+.st.doing .box { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.st.done .box { background: currentColor; }
+.st.blocked .box { background: currentColor; }
+.btns { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--ink); font-weight: 600; font-size: 14px; border-radius: 2px; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+
+/* ---------- chat, laptop ---------- */
+.chatPage { display: grid; grid-template-columns: 300px 1fr 320px; height: calc(100vh - 56px); }
+.groups { border-right: 1px solid var(--rule); padding: 22px 0; overflow: hidden; background: var(--sheet); }
+.groups h2 { font: 500 22px/1 var(--serif); padding: 0 22px 12px; }
+.gsec { padding: 14px 22px 6px; display: flex; align-items: center; gap: 6px; }
+.g { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; padding: 11px 22px; border-left: 3px solid transparent; }
+.g.on { background: var(--accent-tint); border-left-color: var(--accent); }
+.g .gn { font: 500 16.5px/1.2 var(--serif); }
+.g .gm { font-size: 12.5px; color: var(--muted); grid-column: 1; }
+.g .gl { font-size: 13px; color: var(--ink2); grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g .un { font: 600 12px/1 var(--sans); color: var(--on-accent); background: var(--accent); border-radius: 10px; padding: 3px 7px; align-self: center; }
+.g .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--rule); padding: 1px 5px; border-radius: 2px; margin-left: 6px; font-family: var(--sans); vertical-align: 2px; }
+.thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.thead { display: flex; align-items: center; gap: 12px; padding: 18px 32px 14px; border-bottom: 1px solid var(--rule); }
+.thead h1 { font: 500 28px/1.1 var(--serif); letter-spacing: -.01em; }
+.thead .tm { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+.thead .acts { margin-left: auto; display: flex; }
+.pinned { display: flex; gap: 10px; align-items: flex-start; margin: 14px 32px 0; padding: 10px 0 12px; border-bottom: 1px solid var(--rule-soft); font: 400 15px/1.4 var(--serif); color: var(--ink2); }
+.pinned .ico { color: var(--accent); margin-top: 2px; }
+.pinned b { font-family: var(--sans); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 2px; }
+.msgs { flex: 1; overflow-y: auto; padding: 6px 32px 12px; scrollbar-width: thin; }
+.dayline { text-align: center; font: italic 400 14px var(--serif); color: var(--muted); margin: 14px 0 6px; display: flex; align-items: center; gap: 12px; }
+.dayline::before, .dayline::after { content: ''; flex: 1; border-top: 1px solid var(--rule-soft); }
+.newline { display: flex; align-items: center; gap: 12px; color: var(--accent); font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; margin: 10px 0 2px; }
+.newline::after { content: ''; flex: 1; border-top: 1px solid var(--accent); }
+.m { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; padding: 9px 0; }
+.m .avatar { width: 36px; height: 36px; background: var(--rule-soft); color: var(--ink2); font-size: 12.5px; }
+.m.mine { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; margin-left: -15px; }
+.m .hd { display: flex; align-items: baseline; gap: 8px; }
+.m .who { font-weight: 700; font-size: 14.5px; }
+.m .role { font-size: 11px; color: var(--muted); border: 1px solid var(--rule); padding: 0 5px; border-radius: 2px; }
+.m .at { font-size: 12.5px; color: var(--muted); }
+.m .pinflag { color: var(--accent); display: inline-flex; }
+.m .tx { font-size: 15.5px; line-height: 1.5; margin-top: 2px; max-width: 68ch; }
+.m .tx .at-m { background: var(--mention); color: var(--accent); font-weight: 600; padding: 0 2px; border-radius: 2px; }
+.m .deleted { font: italic 400 15px var(--serif); color: var(--muted); }
+.quote { border-left: 2px solid var(--rule); padding: 0 0 0 10px; margin: 4px 0 4px; font: italic 400 14.5px/1.4 var(--serif); color: var(--muted); }
+.quote b { font: 600 12.5px var(--sans); font-style: normal; color: var(--ink2); margin-right: 4px; }
+.fileAtt { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 14px 8px 10px; border: 1px solid var(--rule); background: var(--sheet); min-height: 44px; }
+.fileAtt b { font-size: 14px; } .fileAtt span { font-size: 12.5px; color: var(--muted); }
+.clip { margin-top: 8px; border: 1px solid var(--rule); border-top: 2px solid var(--ink); background: var(--sheet); padding: 10px 14px; max-width: 460px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+.clip .k { grid-column: 1 / -1; }
+.clip .ct { font: 500 17px/1.25 var(--serif); }
+.clip .cm { font-size: 13px; color: var(--muted); }
+.clip.blk { border-top-color: var(--blocked); }
+.clip .why { grid-column: 1 / -1; font: italic 400 15px/1.4 var(--serif); color: var(--ink2); margin-top: 4px; }
+.reacts { display: flex; gap: 6px; margin-top: 6px; }
+.react { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 14px; font-size: 12.5px; color: var(--ink2); }
+.react b { font-weight: 600; }
+.photoWrap { margin-top: 8px; display: inline-block; border: 1px solid var(--rule); padding: 4px; background: var(--sheet); }
+.photoWrap figcaption { font: italic 400 13px var(--serif); color: var(--muted); padding: 4px 2px 0; }
+.photo { display: block; }
+.ph-sky { fill: #c9c1ae; } .ph-ground { fill: #8d8576; } .ph-deck { fill: #3b362e; } .ph-truss { stroke: #2b2721; } .ph-people { fill: #2b2721; }
+:root[data-theme="dark"] .ph-sky { fill: #3b372f; } :root[data-theme="dark"] .ph-ground { fill: #5a5347; } :root[data-theme="dark"] .ph-deck { fill: #12100d; } :root[data-theme="dark"] .ph-truss { stroke: #d8cfbd; } :root[data-theme="dark"] .ph-people { fill: #d8cfbd; }
+.compose { border-top: 1px solid var(--rule); padding: 10px 32px 16px; }
+.privacy { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.privacy .ico { vertical-align: -2px; margin-right: 4px; }
+.privacy a { color: var(--accent); }
+.field { display: flex; align-items: center; gap: 4px; border-bottom: 1.5px solid var(--ink); padding: 2px 0; }
+.field .ph { flex: 1; font: italic 400 17px var(--serif); color: var(--muted); padding: 10px 6px; }
+.sendBtn { background: var(--ink); color: var(--paper); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 2px; }
+.info { border-left: 1px solid var(--rule); padding: 22px 24px; overflow: hidden; background: var(--sheet); }
+.info h3 { font: 500 19px/1.2 var(--serif); margin: 18px 0 8px; }
+.info h3:first-child { margin-top: 0; }
+.info p { font-size: 14px; color: var(--ink2); }
+.info .note { font: 400 14.5px/1.45 var(--serif); color: var(--ink2); padding: 10px 12px; border: 1px solid var(--rule); background: var(--paper); }
+.info .ppl li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+.info .ppl .avatar { width: 28px; height: 28px; font-size: 11px; background: var(--rule-soft); color: var(--ink2); }
+.info .ppl .r { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+.info .more { color: var(--accent); font-weight: 600; font-size: 14px; padding: 6px 0; display: inline-block; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule-soft); font-size: 14px; }
+.sw { width: 40px; height: 24px; border-radius: 12px; border: 1.5px solid var(--ink); position: relative; flex: none; }
+.sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); }
+
+/* ---------- phone ---------- */
+.tabs { display: none; }
+@media (max-width: 899px) {
+  html, body { font-size: 15px; }
+  .top { padding: 0 8px 0 16px; gap: 10px; height: 52px; }
+  .nav { display: none; }
+  .page { display: block; }
+  .side, .attn, .notes { display: none; }
+  .main { padding: 18px 16px 96px; }
+  .mast { display: block; padding-bottom: 14px; }
+  .mast h1 { font-size: 36px; margin-top: 8px; }
+  .mast .lede { font-size: 16px; }
+  .count-down { display: none; }
+  .phoneCount { display: block !important; font: italic 400 16px var(--serif); color: var(--muted); margin-top: 4px; }
+  .cols { display: block; margin-top: 4px; }
+  .col { padding: 0; border-left: 0; }
+  .team { min-height: 0; padding: 16px 0 10px; border-bottom: 1px solid var(--ink); flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .team h2 { font-size: 22px; flex: 1 1 auto; min-height: 0; }
+  .team .chev { display: inline-flex !important; order: -1; color: var(--muted); align-self: center; }
+  .team .who, .team .rule-bar { display: none; }
+  .team .meta { margin: 0; gap: 10px; flex: 1 1 100%; padding-left: 28px; justify-content: flex-start; }
+  .kid { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 0 8px 28px; border-bottom: 1px solid var(--rule-soft); }
+  .kid.sel { padding-left: 28px; }
+  .kid .nm { font-size: 16.5px; white-space: nowrap; }
+  .kid .lead { flex: 1; border-bottom: 1.5px dotted var(--rule); margin: 0 4px 5px; align-self: flex-end; min-width: 12px; }
+  .kid .ln { margin: 0; }
+  .kid .fr { display: none; }
+  .collapsed .kid { display: none; }
+  .phoneWait { display: block !important; font: italic 400 13.5px var(--serif); color: var(--muted); padding: 0 0 8px 28px; margin-top: -6px; border-bottom: 1px dotted var(--rule); }
+  .legend { margin-top: 16px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; background: var(--sheet); border-top: 1px solid var(--rule); padding: 4px 0 18px; }
+  .tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none; position: relative; }
+  .tabs a.on { color: var(--ink); }
+  .tabs a.on::before { content: ''; position: absolute; top: -5px; width: 28px; height: 2px; background: var(--ink); }
+  .tabs .dot { position: absolute; top: 4px; left: 54%; font: 600 10px/1 var(--sans); background: var(--accent); color: var(--on-accent); padding: 2px 5px; border-radius: 8px; }
+
+  .chatPage { display: flex; flex-direction: column; height: 100vh; }
+  .chatTop { display: none; }
+  .groups, .info { display: none; }
+  .thread { flex: 1; }
+  .thead { padding: 6px 8px 8px 4px; gap: 4px; }
+  .thead h1 { font-size: 22px; }
+  .thead .tm { font-size: 12.5px; margin-top: 2px; }
+  .thead .back { display: inline-grid !important; }
+  .thead .acts .hideS { display: none; }
+  .pinned { margin: 0 16px; font-size: 14px; padding: 8px 0 10px; }
+  .pinned .txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .msgs { padding: 0 16px 8px; }
+  .m { grid-template-columns: 32px 1fr; gap: 0 10px; padding: 8px 0; }
+  .m .avatar { width: 32px; height: 32px; font-size: 11.5px; }
+  .m.mine { margin-left: -12px; padding-left: 9px; }
+  .m .tx { font-size: 15.5px; }
+  .clip { max-width: none; }
+  .photo { width: 220px; height: 138px; }
+  .compose { padding: 8px 12px 22px; }
+  .privacy { font-size: 12px; }
+  .hideS { display: none !important; }
+}
+.phoneCount, .phoneWait, .back, .hideL { display: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="shared.js"></script>
+<script>
+const P = params();
+if (P.theme === 'dark' || (!P.theme && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark';
+const S = SAMPLE;
+const FN = { accom: 1, stage: 2 };
+
+function topBar(active) {
+  const items = [['tree', 'Tree'], ['day', 'My day'], ['board', 'Open board'], ['chat', 'Chats']];
+  return `<header class="top ${active === 'chat' ? 'chatTop' : ''}">
+    <span class="brand">Sangam</span>
+    <nav class="nav">${items.map(([k, l]) => `<a href="#" class="${k === active ? 'on' : ''}">${icon(k, 18)}${l}${k === 'chat' ? ' <span class="count">4</span>' : ''}</a>`).join('')}</nav>
+    <div class="topR"><button class="iconBtn hideS">${icon('search', 20, 'Search')}</button><button class="iconBtn">${icon('bell', 20, 'Alerts')}</button><span class="avatar">AR</span></div>
+  </header>`;
+}
+
+function tabs(active) {
+  const items = [['tree', 'Tree'], ['day', 'My day'], ['board', 'Board'], ['chat', 'Chats'], ['me', 'Me']];
+  return `<nav class="tabs">${items.map(([k, l]) => `<a href="#" class="${k === active ? 'on' : ''}">${icon(k, 22)}${l}${k === 'chat' ? '<span class="dot">4</span>' : ''}</a>`).join('')}</nav>`;
+}
+
+function tree() {
+  const teams = S.teams.map((t, i) => `
+    <section class="col ${i > 1 ? 'collapsed-phone' : ''}" data-team="${t.id}">
+      <div class="team" data-node="${t.id}">
+        <span class="chev hideL">${icon(i > 1 ? 'chevR' : 'chevD', 20)}</span>
+        <h2>${t.name}</h2>
+        <div class="who">Head · ${t.head}</div>
+        <div class="meta">${mark(t.health)}<span class="frac num">${t.done} of ${t.total}</span></div>
+        <div class="rule-bar"><i style="width:${Math.round(100 * t.done / t.total)}%"></i></div>
+      </div>
+      ${t.kids.map((k) => `
+        <button class="kid ${k.id === 'stage' ? 'sel' : ''}" data-node="${k.id}">
+          <span class="nm">${k.name}${FN[k.id] ? `<sup>${FN[k.id]}</sup>` : ''}</span><span class="lead"></span>
+          <span class="ln">${mark(k.health)}<span class="fr num">${k.done} of ${k.total}</span></span>
+        </button>
+        ${FN[k.id] ? `<div class="phoneWait">Waits on ${S.deps.find((d) => d.from === k.id).to === 'title' ? 'Title sponsorship' : 'Budget & approvals'}</div>` : ''}`).join('')}
+    </section>`).join('');
+
+  const side = S.selected;
+  return `${topBar('tree')}
+  <div class="page">
+    <main class="main">
+      <div class="mast">
+        <div>
+          <div class="kicker">The tree · as of ${S.asOf}</div>
+          <h1>${S.space}</h1>
+          <div class="phoneCount">${S.daysLeft} days to go</div>
+          <p class="lede"><b>Blocked overall</b>, because of Marketing and Show Management. Three teams at risk, one on track. <span class="num">43</span> of <span class="num">90</span> tasks done.</p>
+        </div>
+        <div class="count-down"><div class="big num">${S.daysLeft}</div><div class="small">days to go</div></div>
+      </div>
+      <div class="cols">${teams}</div>
+      <div class="notes">${S.deps.map((d, i) => {
+        const from = S.teams.flatMap((t) => t.kids).find((k) => k.id === d.from).name;
+        const to = S.teams.flatMap((t) => t.kids).find((k) => k.id === d.to).name;
+        return `<p><sup>${i + 1}</sup><b>${from}</b> waits on <b>${to}</b>. ${d.note}.</p>`;
+      }).join('')}</div>
+      <div class="legend">${mark('ok')}${mark('risk')}${mark('blocked')}<span>A team takes the worst status of anything below it.</span></div>
+      <section class="attn">
+        <h3>Needs attention first<span class="sub">closest deadline first</span></h3>
+        <ol>${S.attention.map((a) => `<li><span class="t">${a.title}</span><span class="due ${a.due < 0 ? 'late' : ''}">${dueWord(a.due)}</span><span class="d">${mark(a.health)} · ${a.team} · ${a.owner}${a.why ? ` · ${a.why}` : ''}</span></li>`).join('')}</ol>
+      </section>
+    </main>
+    <aside class="side">
+      <div class="crumb">${side.parent} ${icon('chevR', 14)}</div>
+      <h2>${side.name}</h2>
+      <div class="led">Led by ${side.head} · ${side.people.length} people · ${mark(side.health)}</div>
+      <div class="figs"><div><b class="num">${side.done}/${side.total}</b><span>tasks done</span></div><div class="late"><b class="num">${side.overdue}</b><span>overdue</span></div><div class="late"><b class="num">${side.blocked}</b><span>blocked</span></div></div>
+      <p class="waits">Waits on Budget &amp; approvals: the generator quote needs Finance approval.</p>
+      <ul class="tasks">${side.tasks.map((t) => `<li class="${t.status}"><span class="tt">${t.title}</span><span class="st ${t.status}"><span class="box"></span>${STATUS_WORD[t.status]}</span><span class="sub">${t.owner} · ${t.status === 'done' ? 'Finished' : dueWord(t.due)}</span>${t.why ? `<span class="why">${t.why}</span>` : ''}</li>`).join('')}</ul>
+      <div class="btns"><button class="btn primary">${icon('plus', 18)}Add a task</button><button class="btn">${icon('chat', 18)}Team chat</button></div>
+    </aside>
+  </div>
+  ${tabs('tree')}`;
+}
+
+function msg(m) {
+  if (m.day) return `<div class="dayline">${m.day}</div>`;
+  if (m.unread) return `<div class="newline">${m.unread} new</div>`;
+  const mine = m.who === S.me;
+  let body = '';
+  if (m.deleted) body = `<div class="deleted">Message deleted</div>`;
+  if (m.reply) body += `<div class="quote"><b>${m.reply.who}</b>${m.reply.text}</div>`;
+  if (m.text) body += `<p class="tx">${m.mention ? m.text.replace(m.mention, `<span class="at-m">${m.mention}</span>`) : m.text}</p>`;
+  if (m.file) body += `<div class="fileAtt">${icon('file', 22)}<div><b>${m.file.name}</b><br><span>PDF · ${m.file.size}</span></div></div>`;
+  if (m.photo) body += `<figure class="photoWrap" style="margin:8px 0 0">${stagePhoto(300, 188)}<figcaption>OAT stage, this evening</figcaption></figure>`;
+  if (m.task) body += `<div class="clip"><span class="k kicker">Linked task · ${m.task.team}</span><span class="ct">${m.task.title}</span><span class="st todo"><span class="box"></span>${STATUS_WORD[m.task.status]}</span><span class="cm">${dueWord(m.task.due)}</span></div>`;
+  if (m.blocked) body += `<p class="tx">Marked a task as blocked.</p><div class="clip blk"><span class="k kicker" style="color:var(--blocked)">Blocked · Stage &amp; sound</span><span class="ct">${m.blocked.title}</span><span class="st blocked"><span class="box"></span>Blocked</span><span class="cm">${dueWord(m.blocked.due)}</span><span class="why">“${m.blocked.why}”</span></div>`;
+  if (m.reactions) body += `<div class="reacts">${m.reactions.map(([r, n]) => `<span class="react">${r} <b class="num">${n}</b></span>`).join('')}</div>`;
+  return `<article class="m ${mine ? 'mine' : ''}"><span class="avatar">${initials(m.who)}</span><div>
+    <div class="hd"><span class="who">${mine ? 'You' : m.who}</span>${m.role ? `<span class="role">${m.role}</span>` : ''}<span class="at">${m.at}</span>${m.pinned ? `<span class="pinflag">${icon('pin', 14, 'Pinned')}</span>` : ''}</div>
+    ${body}</div></article>`;
+}
+
+function chat() {
+  const g = S.group;
+  return `${topBar('chat')}
+  <div class="chatPage">
+    <aside class="groups">
+      <h2>Chats</h2>
+      <div class="gsec kicker">${icon('people', 16)}Groups</div>
+      ${S.groups.map((x) => `<button class="g ${x.active ? 'on' : ''}"><span class="gn">${x.name}${x.mode === 'announce' ? '<span class="tag">Announcements</span>' : ''}${x.mine ? '<span class="tag">You lead</span>' : ''}</span>${x.unread ? `<span class="un num">${x.unread}</span>` : '<span></span>'}<span class="gm">${x.people} people · ${x.mine ? 'you' : first(x.lead)}${x.mine ? '' : ' leads'}</span><span class="gl">${x.last}</span></button>`).join('')}
+      <div class="gsec kicker">${icon('lock', 16)}Private · end-to-end encrypted</div>
+      ${S.privates.map((x) => `<button class="g"><span class="gn">${x.name}</span>${x.unread ? `<span class="un num">${x.unread}</span>` : '<span></span>'}<span class="gl">${x.last}</span></button>`).join('')}
+    </aside>
+    <section class="thread">
+      <div class="thead">
+        <button class="iconBtn back">${icon('back', 22, 'Back')}</button>
+        <div><h1>${g.name}</h1><div class="tm">${g.people} people · ${g.mode}<span class="hideS"> · led by ${g.lead}</span></div></div>
+        <div class="acts"><button class="iconBtn">${icon('search', 20, 'Search this group')}</button><button class="iconBtn hideS">${icon('pin', 20, 'Pinned')}</button><button class="iconBtn">${icon('info', 20, 'About this group')}</button></div>
+      </div>
+      <div class="pinned">${icon('pin', 18)}<div><b>Pinned by ${first(S.pinned.who)}</b><span class="txt">${S.pinned.text}</span></div></div>
+      <div class="msgs">${S.messages.map(msg).join('')}</div>
+      <div class="compose">
+        <div class="privacy">${icon('shield', 14)}Encrypted in transit and at rest. Not end-to-end: whoever runs Sangam’s database can read group chats. <a href="#">What this means</a></div>
+        <div class="field"><button class="iconBtn">${icon('clip', 20, 'Attach a photo or file')}</button><button class="iconBtn">${icon('task', 20, 'Link a task')}</button><span class="ph">Write to Show Management</span><button class="sendBtn">${icon('send', 20, 'Send')}</button></div>
+      </div>
+    </section>
+    <aside class="info">
+      <h3>Who can read this</h3>
+      <p class="note">Everyone in Show Management and the people above it: Tanvi Joshi and Aditi Rao. Group chats are protected by access rules and encrypted in transit and at rest, but they are <b>not end-to-end encrypted</b>.</p>
+      <div class="toggle"><span>Only ${first(g.lead)} can post</span><span class="sw" aria-label="Off"></span></div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:6px">Only the group’s leader can change this.</p>
+      <h3>People · ${g.people}</h3>
+      <ul class="ppl">${g.members.slice(0, 6).map(([n, r]) => `<li><span class="avatar">${initials(n)}</span>${n}<span class="r">${r}</span></li>`).join('')}</ul>
+      <a class="more" href="#">Show all ${g.people}</a>
+    </aside>
+  </div>`;
+}
+
+document.getElementById('app').innerHTML = P.screen === 'chat' ? chat() : tree();
+if (P.screen === 'chat') openAtUnread(document.querySelector('.msgs'), document.querySelector('.newline'), 0.42);
+// On a phone, Marketing and Public Relations stay open; the rest start folded.
+if (matchMedia('(max-width: 899px)').matches) document.querySelectorAll('.collapsed-phone').forEach((c) => c.classList.add('collapsed'));
+</script>
+</body>
+</html>

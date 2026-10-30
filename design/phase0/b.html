@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B: Control room</title>
+<style>
+@font-face { font-family: 'Plex Cond'; src: url(fonts/ibm-plex-sans-condensed-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Plex Cond'; src: url(fonts/ibm-plex-sans-condensed-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: block; }
+@font-face { font-family: 'Plex Cond'; src: url(fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'Plex Mono'; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Plex Mono'; src: url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: block; }
+@font-face { font-family: 'Plex Mono'; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: block; }
+
+:root {
+  --bg: #0d1012; --panel: #13171a; --raised: #191e22; --line: #252c31; --line2: #323a40;
+  --text: #e2e6e8; --muted: #8e989f; --faint: #7b878e; --accent: #5cc8df; --on-accent: #062129; --accent-tint: #5cc8df1c;
+  --ok: #46b980; --risk: #e7a33d; --blocked: #f2604f; --risk-tint: #e7a33d1a; --blocked-tint: #f2604f1a;
+  --tick-done: #7d8a92; --tick-open: #3a444a;
+  --sans: 'Plex Cond', 'Arial Narrow', sans-serif; --mono: 'Plex Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #eceff0; --panel: #f9fafa; --raised: #ffffff; --line: #d6dcdf; --line2: #c3cbcf;
+  --text: #111518; --muted: #56626a; --faint: #5c6870; --accent: #0a7690; --on-accent: #ffffff; --accent-tint: #0a76901a;
+  --ok: #1d7748; --risk: #955600; --blocked: #c0301d; --risk-tint: #95560014; --blocked-tint: #c0301d12;
+  --tick-done: #5f6c74; --tick-open: #c8d0d4;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.lbl { font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.shp.ok { fill: var(--ok); } .shp.risk { fill: var(--risk); } .shp.blocked { fill: var(--blocked); }
+.mark { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.mark.ok { color: var(--ok); } .mark.risk { color: var(--risk); } .mark.blocked { color: var(--blocked); }
+.ico { flex: none; }
+
+.shell { display: grid; grid-template-columns: 60px 1fr; height: 100vh; }
+.rail { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 4px; }
+.rail .logo { width: 36px; height: 36px; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font: 600 15px/1 var(--mono); margin-bottom: 14px; border-radius: 3px; }
+.rail a { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); border-radius: 3px; position: relative; }
+.rail a.on { color: var(--text); background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+.rail .bdg { position: absolute; top: 5px; right: 4px; font: 600 9.5px/1 var(--mono); background: var(--accent); color: var(--on-accent); padding: 2px 4px; border-radius: 2px; }
+.rail .me { margin-top: auto; width: 32px; height: 32px; border-radius: 3px; background: var(--raised); border: 1px solid var(--line2); display: grid; place-items: center; font: 500 11px/1 var(--mono); }
+.body { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* ---------- status strip ---------- */
+.strip { display: flex; align-items: stretch; height: 56px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.strip > div { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 18px; border-right: 1px solid var(--line); }
+.strip h1 { font: 600 17px/1 var(--sans); letter-spacing: .01em; }
+.strip .v { font: 500 18px/1 var(--mono); }
+.strip .v small { font-size: 12px; color: var(--muted); }
+.seg { display: flex; gap: 2px; width: 170px; height: 6px; }
+.seg i { flex: 1; background: var(--tick-open); } .seg i.d { background: var(--tick-done); }
+.counts { flex-direction: row !important; align-items: center; gap: 18px !important; }
+.counts .c { display: flex; align-items: baseline; gap: 6px; }
+.counts .c b { font: 500 20px/1 var(--mono); }
+.counts .c.blocked b { color: var(--blocked); } .counts .c.risk b { color: var(--risk); } .counts .c.ok b { color: var(--ok); }
+.strip .search { margin-left: auto; border-right: 0; border-left: 1px solid var(--line); flex-direction: row; align-items: center; gap: 10px; color: var(--muted); width: 300px; }
+.strip .search kbd { margin-left: auto; font: 500 11px/1 var(--mono); border: 1px solid var(--line2); padding: 3px 6px; border-radius: 2px; }
+
+/* ---------- tree, laptop ---------- */
+.work { flex: 1; display: grid; grid-template-columns: 1fr 344px; min-height: 0; }
+.left { overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.treeWrap { position: relative; padding: 16px 18px 58px; }
+.treeHead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.treeHead .pill { font: 500 11.5px/1 var(--mono); border: 1px solid var(--line2); padding: 6px 8px; border-radius: 2px; color: var(--muted); }
+.treeHead .pill.on { color: var(--text); border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.treeHead .legend { margin-left: auto; display: flex; gap: 14px; }
+.legend .tk { display: inline-flex; gap: 5px; align-items: center; font: 400 11.5px var(--mono); color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; position: relative; z-index: 1; }
+.team { background: var(--raised); border: 1px solid var(--line); border-top: 2px solid var(--line2); padding: 9px 10px 10px; }
+.team.blocked { border-top-color: var(--blocked); } .team.risk { border-top-color: var(--risk); } .team.ok { border-top-color: var(--ok); }
+.team .tn { font: 600 14.5px/1.15 var(--sans); min-height: 2.3em; }
+.team .th { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.team .tr { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.team .fr { font: 500 13px var(--mono); }
+.ticks { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 7px; }
+.ticks i { width: 7px; height: 7px; background: var(--tick-open); }
+.ticks i.d { background: var(--tick-done); }
+.ticks i.o { background: var(--risk); }
+.ticks i.b { background: var(--blocked); }
+.kids { margin-top: 6px; border-left: 1px solid var(--line2); margin-left: 4px; }
+.kid { display: grid; grid-template-columns: 10px 1fr auto; gap: 2px 7px; align-items: center; width: calc(100% - 6px); margin-left: 6px; text-align: left; padding: 7px 6px; border: 1px solid transparent; min-height: 44px; position: relative; }
+.kid::before { content: ''; position: absolute; left: -7px; top: 50%; width: 6px; border-top: 1px solid var(--line2); }
+.kid .kn { font: 500 13px/1.2 var(--sans); }
+.kid .kf { font: 400 12px var(--mono); color: var(--muted); }
+.kid .ticks { grid-column: 2 / -1; margin-top: 2px; }
+.kid .ticks i { width: 5px; height: 5px; }
+.kid.sel { border-color: var(--accent); background: var(--accent-tint); }
+.deps { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; overflow: visible; }
+.deps path { fill: none; stroke-width: 1.5; stroke-dasharray: 5 3; }
+.deps path.risk { stroke: var(--risk); } .deps path.blocked { stroke: var(--blocked); }
+.deps .tag { font: 500 10.5px var(--mono); fill: var(--muted); }
+.queue { margin: 12px 18px 0; border: 1px solid var(--line); background: var(--panel); }
+.queue .qh { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.queue .qh h3 { font: 600 14px var(--sans); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font: 500 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+td { padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; white-space: nowrap; }
+td.due { font: 500 13px var(--mono); text-align: right; }
+td.late { color: var(--blocked); }
+td .why { color: var(--muted); }
+tr.blocked td:first-child { box-shadow: inset 2px 0 0 var(--blocked); }
+tr.risk td:first-child { box-shadow: inset 2px 0 0 var(--risk); }
+
+.right { border-left: 1px solid var(--line); background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.right .hd { padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+.right .path { font: 400 11.5px var(--mono); color: var(--muted); }
+.right h2 { font: 600 22px/1.1 var(--sans); margin: 6px 0 8px; }
+.right .who { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+.kpis div { padding: 10px 16px; border-right: 1px solid var(--line); }
+.kpis div:last-child { border-right: 0; }
+.kpis b { display: block; font: 500 24px/1 var(--mono); }
+.kpis .late b { color: var(--blocked); }
+.kpis span { font: 400 11.5px var(--mono); color: var(--muted); }
+.waitline { display: flex; gap: 8px; align-items: center; padding: 9px 16px; font-size: 13px; color: var(--risk); background: var(--risk-tint); border-bottom: 1px solid var(--line); }
+.tlist li { display: grid; grid-template-columns: 70px 1fr auto; gap: 1px 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.tlist .s { font: 500 11px var(--mono); text-transform: uppercase; color: var(--muted); }
+.tlist .s.blocked { color: var(--blocked); } .tlist .s.doing { color: var(--text); }
+.tlist .t { font: 500 13.5px var(--sans); }
+.tlist .done .t { color: var(--faint); text-decoration: line-through; }
+.tlist .d { font: 500 12px var(--mono); text-align: right; color: var(--muted); }
+.tlist .d.late { color: var(--blocked); }
+.tlist .o { grid-column: 2 / -1; font-size: 12px; color: var(--muted); }
+.acts { display: flex; gap: 8px; padding: 12px 16px; margin-top: auto; border-top: 1px solid var(--line); }
+.btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line2); font: 500 13px var(--sans); border-radius: 2px; }
+.btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* ---------- chat, laptop ---------- */
+.chatWork { flex: 1; display: grid; grid-template-columns: 270px 1fr 300px; min-height: 0; }
+.chans { background: var(--panel); border-right: 1px solid var(--line); padding: 12px 0; overflow: hidden; }
+.chans .sec { display: flex; align-items: center; gap: 6px; padding: 12px 14px 6px; }
+.ch { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; text-align: left; padding: 8px 14px; min-height: 44px; border-left: 2px solid transparent; }
+.ch.on { background: var(--raised); border-left-color: var(--accent); }
+.ch .n { font: 600 14px var(--sans); }
+.ch .n small { font: 400 11px var(--mono); color: var(--muted); margin-left: 6px; text-transform: uppercase; }
+.ch .l { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; grid-column: 1 / -1; }
+.ch .u { font: 600 11px/1 var(--mono); background: var(--accent); color: var(--on-accent); padding: 3px 5px; border-radius: 2px; align-self: center; }
+.ch.unread .n { color: var(--text); }
+.thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.thead { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; height: 52px; border-bottom: 1px solid var(--line); }
+.thead h2 { font: 600 16px var(--sans); }
+.thead .meta { font: 400 12px var(--mono); color: var(--muted); }
+.thead .tools { margin-left: auto; display: flex; }
+.iconBtn { width: 44px; height: 44px; display: inline-grid; place-items: center; color: var(--muted); border-radius: 3px; }
+.pin { display: flex; gap: 10px; align-items: center; padding: 8px 18px; border-bottom: 1px solid var(--line); font-size: 13px; background: var(--panel); }
+.pin .ico { color: var(--accent); }
+.pin .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.pin .tx b { color: var(--text); font-weight: 600; }
+.log { flex: 1; overflow-y: auto; padding: 6px 0 10px; scrollbar-width: thin; }
+.day { display: flex; align-items: center; gap: 10px; padding: 12px 18px 4px; }
+.day::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.newmark { display: flex; align-items: center; gap: 10px; padding: 8px 18px 4px; color: var(--accent); font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.newmark::before, .newmark::after { content: ''; flex: 1; border-top: 1px solid var(--accent); }
+.newmark::before { flex: 0 0 34px; }
+.ln { display: grid; grid-template-columns: 54px 1fr; gap: 0 10px; padding: 4px 18px 4px 12px; }
+.ln:hover { background: var(--panel); }
+.ln .ts { font: 400 12px/20px var(--mono); color: var(--faint); text-align: right; }
+.ln .nm { font: 600 13.5px/20px var(--sans); margin-right: 8px; }
+.ln.me .nm { color: var(--accent); }
+.ln .role { font: 500 10px var(--mono); color: var(--muted); border: 1px solid var(--line2); padding: 1px 4px; margin-right: 8px; text-transform: uppercase; vertical-align: 1px; }
+.ln .tx { font-size: 14px; line-height: 20px; }
+.ln .mt { color: var(--accent); background: var(--accent-tint); padding: 0 3px; border-radius: 2px; font-weight: 500; }
+.ln .del { color: var(--faint); font-style: italic; }
+.ln .re { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.ln .re b { font-weight: 600; color: var(--text); }
+.attach { display: inline-flex; align-items: center; gap: 10px; margin: 5px 0 2px; padding: 6px 10px; border: 1px solid var(--line2); background: var(--raised); font-size: 13px; min-height: 40px; }
+.attach .mono { color: var(--muted); font-size: 12px; }
+.taskrow { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; margin: 5px 0 2px; padding: 7px 10px; border: 1px solid var(--line2); border-left: 2px solid var(--accent); background: var(--raised); max-width: 620px; min-height: 40px; }
+.taskrow.blocked { border-left-color: var(--blocked); background: var(--blocked-tint); }
+.taskrow .t { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.taskrow .t small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+.taskrow .d { font: 500 12px var(--mono); color: var(--muted); }
+.taskrow .d.late { color: var(--blocked); }
+.taskrow .why { grid-column: 2 / -1; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.taskrow .st { font: 500 11px var(--mono); text-transform: uppercase; color: var(--muted); }
+.taskrow .st.blocked { color: var(--blocked); }
+.rx { display: flex; gap: 4px; margin-top: 4px; }
+.rx span { font: 500 11.5px/1 var(--mono); border: 1px solid var(--line2); padding: 5px 7px; border-radius: 2px; color: var(--muted); }
+.rx span b { color: var(--text); font-weight: 500; margin-left: 4px; }
+.thumb { display: block; margin: 5px 0 2px; border: 1px solid var(--line2); }
+.ph-sky { fill: #2a3237; } .ph-ground { fill: #3a4247; } .ph-deck { fill: #0b0e10; } .ph-truss { stroke: #b9c3c8; } .ph-people { fill: #b9c3c8; }
+:root[data-theme="light"] .ph-sky { fill: #c9d1d5; } :root[data-theme="light"] .ph-ground { fill: #8f9ba1; } :root[data-theme="light"] .ph-deck { fill: #2a3237; } :root[data-theme="light"] .ph-truss, :root[data-theme="light"] .ph-people { stroke: #1b2226; fill: #1b2226; }
+:root[data-theme="light"] .ph-truss { fill: none; }
+.composer { border-top: 1px solid var(--line); padding: 8px 12px 12px; }
+.notice { display: flex; gap: 6px; align-items: center; font: 400 11.5px var(--mono); color: var(--muted); padding: 0 6px 8px; }
+.notice a { color: var(--accent); }
+.box { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line2); background: var(--raised); border-radius: 3px; padding: 0 4px; }
+.box .ph { flex: 1; color: var(--faint); padding: 0 8px; font-size: 14px; }
+.box .send { width: 40px; height: 36px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border-radius: 2px; }
+.side { border-left: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.side section { border-bottom: 1px solid var(--line); padding: 12px 14px; }
+.side .sh { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.side p { font-size: 13px; color: var(--muted); }
+.side p b { color: var(--text); font-weight: 600; }
+.mrow { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; }
+.mrow .av { width: 26px; height: 26px; border-radius: 3px; background: var(--raised); border: 1px solid var(--line2); display: grid; place-items: center; font: 500 10px var(--mono); color: var(--muted); }
+.mrow .r { font: 400 11px var(--mono); color: var(--faint); text-transform: uppercase; }
+.lt { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.lt:first-of-type { border-top: 0; }
+.lt .mono { font-size: 12px; }
+.sw { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
+.sw .k { width: 36px; height: 20px; border: 1px solid var(--line2); border-radius: 2px; position: relative; background: var(--raised); }
+.sw .k::after { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; background: var(--muted); border-radius: 1px; }
+
+/* ---------- phone ---------- */
+.ptabs, .phoneOnly { display: none; }
+@media (max-width: 899px) {
+  .shell { display: block; height: auto; }
+  .rail, .right, .queue, .treeHead, .strip .search, .chans, .side, .deps, .lapOnly { display: none !important; }
+  .phoneOnly { display: block; }
+  .strip { height: auto; flex-wrap: wrap; }
+  .strip > div { padding: 10px 16px; }
+  .strip .nameCell { flex: 1 1 100%; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
+  .strip .nameCell .v { margin-left: auto; }
+  .strip .doneCell { display: none; }
+  .counts { flex: 1 1 100%; justify-content: flex-start; gap: 36px !important; border-right: 0 !important; padding: 12px 16px !important; }
+  .counts .c { flex-direction: column; gap: 4px; align-items: flex-start; }
+  .counts .c b { font-size: 26px; }
+  .work { display: block; padding-bottom: 90px; }
+  .treeWrap { padding: 12px 16px; }
+  .cols { display: flex; flex-direction: column; gap: 8px; }
+  .team .tn { min-height: 0; font-size: 16px; }
+  .team { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; min-height: 56px; }
+  .team .th { display: none; }
+  .team .tr { margin: 0; gap: 12px; }
+  .team > .ticks { grid-column: 1 / -1; margin-top: 4px; }
+  .team .tr .mark span { display: inline; }
+  .colWrap.closed .kids { display: none; }
+  .kids { margin: 0 0 4px 8px; }
+  .kid { min-height: 48px; }
+  .kid .kn { font-size: 14.5px; }
+  .ptabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 2px 0 16px; z-index: 5; }
+  .ptabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 50px; color: var(--muted); font: 500 10.5px var(--mono); text-transform: uppercase; text-decoration: none; position: relative; }
+  .ptabs a.on { color: var(--accent); }
+  .ptabs .bdg { position: absolute; top: 4px; left: 56%; font: 600 9.5px/1 var(--mono); background: var(--accent); color: var(--on-accent); padding: 2px 4px; border-radius: 2px; }
+  .attnP { margin: 4px 16px 0; border: 1px solid var(--line); background: var(--panel); }
+  .attnP .qh { display: flex; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .attnP li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); min-height: 48px; }
+  .attnP li:last-child { border-bottom: 0; }
+  .attnP .t { font-weight: 600; font-size: 14px; }
+  .attnP .d { font: 500 12px var(--mono); text-align: right; }
+  .attnP .d.late { color: var(--blocked); }
+  .attnP .s { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+
+  .chatWork { display: flex; flex-direction: column; flex: none; height: 100vh; }
+  .thread { flex: 1; }
+  .thead { padding: 0 4px; height: 56px; gap: 2px; }
+  .thead .meta { display: block; font-size: 11px; }
+  .pin { padding: 8px 16px; }
+  .ln { grid-template-columns: 40px 1fr; gap: 0 8px; padding: 4px 14px 4px 6px; }
+  .ln .ts { font-size: 11px; }
+  .taskrow { grid-template-columns: 1fr auto; }
+  .taskrow > svg { display: none; }
+  .taskrow .t { white-space: normal; }
+  .taskrow .t small { display: block; margin: 0; }
+  .taskrow .st { grid-column: 2; grid-row: 1; align-self: start; }
+  .taskrow .d { grid-column: 1; }
+  .taskrow .why { grid-column: 1 / -1; margin: 0; }
+  .composer { padding: 8px 10px 20px; }
+  .notice { font-size: 11px; align-items: flex-start; }
+  .chatBody .ptabs { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="shared.js"></script>
+<script>
+const P = params();
+if (P.theme === 'light' || (!P.theme && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light';
+const S = SAMPLE;
+const allKids = S.teams.flatMap((t) => t.kids);
+const short = (d) => (d < 0 ? `${d}d` : `+${d}d`);
+const time24 = (t) => { const [hm, ap] = t.split(' '); let [h, m] = hm.split(':').map(Number); if (ap === 'pm' && h < 12) h += 12; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+
+function ticks(n) {
+  const out = [];
+  const b = n.blockedN ?? (n.health === 'blocked' && !n.kids ? 1 : 0);
+  const o = n.overdueN ?? 0;
+  for (let i = 0; i < n.total; i++) {
+    out.push(i < n.done ? 'd' : i < n.done + b ? 'b' : i < n.done + b + o ? 'o' : '');
+  }
+  return `<span class="ticks" aria-label="${n.done} of ${n.total} tasks done">${out.map((c) => `<i class="${c}"></i>`).join('')}</span>`;
+}
+function teamTicks(t) {
+  const b = t.kids.reduce((s, k) => s + (k.blockedN ?? 0), 0);
+  const o = t.kids.reduce((s, k) => s + (k.overdueN ?? 0), 0);
+  return ticks({ done: t.done, total: t.total, blockedN: b, overdueN: o });
+}
+
+function rail(active) {
+  const items = [['tree', 'Tree'], ['day', 'My day'], ['board', 'Open board'], ['chat', 'Chats'], ['people', 'People'], ['bell', 'Alerts']];
+  return `<nav class="rail"><span class="logo">S</span>${items.map(([k, l]) => `<a href="#" class="${k === active ? 'on' : ''}" title="${l}">${icon(k, 20, l)}${k === 'chat' ? '<span class="bdg">4</span>' : ''}</a>`).join('')}<span class="me">AR</span></nav>`;
+}
+function ptabs(active) {
+  const items = [['tree', 'Tree'], ['day', 'Day'], ['board', 'Board'], ['chat', 'Chats'], ['me', 'Me']];
+  return `<nav class="ptabs">${items.map(([k, l]) => `<a href="#" class="${k === active ? 'on' : ''}">${icon(k, 22)}${l}${k === 'chat' ? '<span class="bdg">4</span>' : ''}</a>`).join('')}</nav>`;
+}
+function strip() {
+  return `<header class="strip">
+    <div class="nameCell"><span class="lbl">Event</span><h1>${S.space}</h1><span class="v mono phoneOnly">T−${S.daysLeft}<small>d</small></span></div>
+    <div class="lapOnly"><span class="lbl">Countdown</span><span class="v mono">T−${S.daysLeft}<small> days</small></span></div>
+    <div class="doneCell"><span class="lbl">Tasks done · 43/90</span><span class="seg">${Array.from({ length: 30 }, (_, i) => `<i class="${i < 14 ? 'd' : ''}"></i>`).join('')}</span></div>
+    <div class="counts"><span class="c blocked">${shape('blocked')}<b class="mono">2</b><span class="lbl">blocked</span></span><span class="c risk">${shape('risk')}<b class="mono">3</b><span class="lbl">at risk</span></span><span class="c ok">${shape('ok')}<b class="mono">1</b><span class="lbl">on track</span></span></div>
+    <div class="lapOnly"><span class="lbl">Updated</span><span class="v mono" style="font-size:14px">${S.updated}</span></div>
+    <div class="search">${icon('search', 18)}<span>Search teams, tasks, people</span><kbd>/</kbd></div>
+  </header>`;
+}
+
+function tree() {
+  const cols = S.teams.map((t, i) => `<div class="colWrap ${i > 0 && i !== 3 ? 'closed' : ''}">
+    <div class="team ${t.health}" data-node="${t.id}">
+      <div><div class="tn">${t.name}</div><div class="th">${t.head}</div></div>
+      <div class="tr">${mark(t.health)}<span class="fr mono">${t.done}/${t.total}</span></div>
+      ${teamTicks(t)}
+    </div>
+    <div class="kids">${t.kids.map((k) => `<button class="kid ${k.id === 'stage' ? 'sel' : ''}" data-node="${k.id}">${shape(k.health)}<span class="kn">${k.name}</span><span class="kf mono">${k.done}/${k.total}</span>${ticks(k)}</button>`).join('')}</div>
+  </div>`).join('');
+  const sel = S.selected;
+  return `<div class="shell">${rail('tree')}<div class="body">${strip()}
+  <div class="work">
+    <div class="left">
+      <div class="treeWrap" id="tw">
+        <div class="treeHead"><span class="pill on">Tree</span><span class="pill">Outline</span><span class="pill">Heads only ▾</span>
+          <div class="legend"><span class="tk"><span class="ticks"><i class="d"></i></span>done</span><span class="tk"><span class="ticks"><i></i></span>open</span><span class="tk"><span class="ticks"><i class="o"></i></span>overdue</span><span class="tk"><span class="ticks"><i class="b"></i></span>blocked</span><span class="tk" style="color:var(--risk)">- - ▸ waits on</span></div></div>
+        <div class="cols">${cols}</div>
+        <svg class="deps" id="deps"></svg>
+      </div>
+      <div class="attnP phoneOnly"><div class="qh"><span class="lbl">Needs attention · 6</span><span class="lbl" style="color:var(--accent)">All ›</span></div><ul>${S.attention.slice(0, 3).map((a) => `<li><span class="t">${a.title}</span><span class="d mono ${a.due < 0 ? 'late' : ''}">${short(a.due)}</span><span class="s">${mark(a.health)} · ${a.team} · ${a.owner}</span></li>`).join('')}</ul></div>
+      <section class="queue">
+        <div class="qh"><h3>Needs attention</h3><span class="lbl">6 tasks · sorted by due date</span></div>
+        <table><thead><tr><th>Status</th><th>Task</th><th>Team</th><th>Owner</th><th style="text-align:right">Due</th></tr></thead>
+        <tbody>${S.attention.map((a) => `<tr class="${a.health}"><td>${mark(a.health)}</td><td>${a.title}${a.why ? ` <span class="why">· ${a.why}</span>` : ''}</td><td>${a.team}</td><td>${a.owner}</td><td class="due ${a.due < 0 ? 'late' : ''}">${short(a.due)}</td></tr>`).join('')}</tbody></table>
+      </section>
+    </div>
+    <aside class="right">
+      <div class="hd"><div class="path">Antaragni '26 / ${sel.parent} /</div><h2>${sel.name}</h2><div class="who">${mark(sel.health)}<span>Lead ${sel.head} · ${sel.people.length} people</span></div></div>
+      <div class="kpis"><div><b>${sel.done}/${sel.total}</b><span>done</span></div><div class="late"><b>${sel.overdue}</b><span>overdue</span></div><div class="late"><b>${sel.blocked}</b><span>blocked</span></div></div>
+      <div class="waitline">${shape('risk')}Waits on Budget &amp; approvals · generator quote</div>
+      <ul class="tlist">${sel.tasks.map((t) => `<li class="${t.status}"><span class="s ${t.status}">${STATUS_WORD[t.status]}</span><span class="t">${t.title}</span><span class="d mono ${t.due < 0 && t.status !== 'done' ? 'late' : ''}">${t.status === 'done' ? '✓' : short(t.due)}</span><span class="o">${t.owner}${t.why ? ` · ${t.why}` : ''}</span></li>`).join('')}</ul>
+      <div class="acts"><button class="btn pri">${icon('plus', 16)}Task</button><button class="btn">${icon('chat', 16)}Group</button><button class="btn">${icon('people', 16)}People</button></div>
+    </aside>
+  </div></div></div>${ptabs('tree')}`;
+}
+
+function line(m) {
+  if (m.day) return `<div class="day lbl">${m.day}</div>`;
+  if (m.unread) return `<div class="newmark">${m.unread} new</div>`;
+  const me = m.who === S.me;
+  let b = '';
+  if (m.reply) b += `<div class="re">${icon('reply', 14)}<b>${m.reply.who}</b>${m.reply.text}</div>`;
+  b += `<div><span class="nm">${me ? 'You' : m.who}</span>${m.role ? `<span class="role">${m.role}</span>` : ''}`;
+  if (m.deleted) b += `<span class="tx del">message deleted</span>`;
+  if (m.text) b += `<span class="tx">${m.mention ? m.text.replace(m.mention, `<span class="mt">${m.mention}</span>`) : m.text}</span>`;
+  if (m.blocked) b += `<span class="tx">marked a task blocked</span>`;
+  if (m.pinned) b += ` <span style="color:var(--accent)">${icon('pin', 13, 'Pinned')}</span>`;
+  b += '</div>';
+  if (m.file) b += `<div class="attach">${icon('file', 18)}<span>${m.file.name}</span><span class="mono">PDF · ${m.file.size}</span></div>`;
+  if (m.photo) b += `<div class="thumb" style="width:224px">${stagePhoto(224, 140)}</div>`;
+  if (m.task) b += `<div class="taskrow">${icon('task', 16)}<span class="t">${m.task.title}<small>${m.task.team}</small></span><span class="st">${STATUS_WORD[m.task.status]}</span><span class="d">${short(m.task.due)}</span></div>`;
+  if (m.blocked) b += `<div class="taskrow blocked">${icon('task', 16)}<span class="t">${m.blocked.title}<small>Stage &amp; sound</small></span><span class="st blocked">${shape('blocked', 9)} Blocked</span><span class="d late">${short(m.blocked.due)}</span><span class="why">“${m.blocked.why}”</span></div>`;
+  if (m.reactions) b += `<div class="rx">${m.reactions.map(([r, n]) => `<span>${r}<b>${n}</b></span>`).join('')}</div>`;
+  return `<div class="ln ${me ? 'me' : ''}"><span class="ts">${time24(m.at)}</span><div>${b}</div></div>`;
+}
+
+function chat() {
+  const g = S.group;
+  return `<div class="shell chatBody">${rail('chat')}<div class="body">
+  <div class="chatWork">
+    <aside class="chans">
+      <div class="sec lbl">${icon('people', 14)}Groups</div>
+      ${S.groups.map((x) => `<button class="ch ${x.active ? 'on' : ''}"><span class="n">${x.name}<small>${x.people}${x.mode === 'announce' ? ' · ann.' : ''}${x.mine ? ' · you lead' : ''}</small></span>${x.unread ? `<span class="u">${x.unread}</span>` : '<span></span>'}<span class="l">${x.last}</span></button>`).join('')}
+      <div class="sec lbl">${icon('lock', 14)}Private · E2E encrypted</div>
+      ${S.privates.map((x) => `<button class="ch"><span class="n">${x.name}</span>${x.unread ? `<span class="u">${x.unread}</span>` : '<span></span>'}<span class="l">${x.last}</span></button>`).join('')}
+    </aside>
+    <section class="thread">
+      <div class="thead"><button class="iconBtn phoneOnly" style="display:none" id="bk">${icon('back', 22, 'Back')}</button><div><h2>${g.name}</h2><span class="meta">${g.people} people · everyone can post</span></div>
+        <div class="tools"><button class="iconBtn">${icon('search', 18, 'Search')}</button><button class="iconBtn lapOnly">${icon('pin', 18, 'Pinned')}</button><button class="iconBtn">${icon('info', 18, 'About')}</button></div></div>
+      <div class="pin">${icon('pin', 16)}<span class="tx"><b>Tanvi:</b> ${S.pinned.text}</span></div>
+      <div class="log">${S.messages.map(line).join('')}</div>
+      <div class="composer">
+        <div class="notice">${icon('shield', 13)}<span>Encrypted in transit and at rest · not end-to-end · Sangam’s database operators can read group chats · <a href="#">details</a></span></div>
+        <div class="box"><button class="iconBtn">${icon('clip', 18, 'Attach')}</button><button class="iconBtn">${icon('task', 18, 'Link a task')}</button><span class="ph">Message Show Management</span><button class="send">${icon('send', 18, 'Send')}</button></div>
+      </div>
+    </section>
+    <aside class="side">
+      <section><div class="sh"><span class="lbl">Access</span></div><p>Readable by the <b>15 people</b> in this group and those above them in the chain. Encrypted in transit and at rest; <b>not end-to-end encrypted</b>.</p>
+        <div class="sw"><span>Announcements only</span><span class="k" aria-label="Off"></span></div></section>
+      <section><div class="sh"><span class="lbl">Linked tasks · 2</span></div>
+        <div class="lt"><span>Two extra 32A power lines</span><span class="mono" style="color:var(--muted)">+2d</span><span style="grid-column:1/-1;font:500 11px var(--mono);color:var(--muted)">TO DO · Stage &amp; sound</span></div>
+        <div class="lt"><span>Barricades for OAT front row</span><span class="mono" style="color:var(--blocked)">-1d</span><span style="grid-column:1/-1">${mark('blocked')}</span></div></section>
+      <section><div class="sh"><span class="lbl">People · 15</span><span class="lbl" style="color:var(--accent)">All ›</span></div>
+        ${g.members.slice(0, 7).map(([n, r]) => `<div class="mrow"><span class="av">${initials(n)}</span><span>${n}</span><span class="r">${r}</span></div>`).join('')}</section>
+    </aside>
+  </div></div></div>`;
+}
+
+document.getElementById('app').innerHTML = P.screen === 'chat' ? chat() : tree();
+if (P.screen === 'chat') {
+  if (matchMedia('(max-width: 899px)').matches) document.getElementById('bk').style.display = 'inline-grid';
+  openAtUnread(document.querySelector('.log'), document.querySelector('.newmark'), 0.42);
+} else if (matchMedia('(min-width: 900px)').matches) {
+  const health = Object.fromEntries(allKids.map((k) => [k.id, k.health]));
+  const host = document.getElementById('tw');
+  const svg = document.getElementById('deps');
+  svg.innerHTML = `<defs>${['risk', 'blocked'].map((h) => `<marker id="ah-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" class="shp ${h}"/></marker>`).join('')}</defs>`;
+  let lane = 0;
+  drawDeps(host, svg, (a, b, d) => {
+    // Out of the waited-on team into the gutter beside it, down to a lane under
+    // the tree, across, up the waiting team's gutter, and in. Never crosses a box.
+    const cols = host.querySelector('.cols');
+    const y = cols.offsetTop + cols.offsetHeight + 10 + (lane++ % S.deps.length) * 22;
+    const ax = a.r + 9, bx = b.l - 9;
+    const h = health[d.to];
+    return `<path class="${h}" d="M ${a.r} ${a.cy} H ${ax} V ${y} H ${bx} V ${b.cy} H ${b.l}" marker-end="url(#ah-${h})"/>` +
+      `<text class="tag" x="${Math.min(ax, bx) + 6}" y="${y + 13}">${allKids.find((k) => k.id === d.from).name} waits on ${allKids.find((k) => k.id === d.to).name}</text>`;
+  });
+}
+</script>
+</body>
+</html>
