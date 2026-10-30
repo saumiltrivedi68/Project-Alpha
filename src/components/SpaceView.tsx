@@ -7,6 +7,7 @@ import { needsAttention, rollUp } from '@/lib/health';
 import { canManagePeople, canManageStructure, visibleNodeIds } from '@/lib/permissions';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { indexTree } from '@/lib/tree';
+import { groupsFor, unreadCount } from '@/lib/chat';
 import { myDay, openBoard, readableTasks } from '@/lib/views';
 import type { Health } from '@/lib/types';
 import { AttentionList } from './AttentionList';
@@ -20,6 +21,8 @@ import { Icon } from './Icon';
 import { InviteBox } from './InviteBox';
 import { Outline } from './Outline';
 import { Shape } from './StatusMark';
+import { ChatView } from './chat/ChatView';
+import { useChat } from './chat/useChat';
 import { MyDay, OpenBoard } from './TaskViews';
 import { TreeMap } from './TreeMap';
 
@@ -32,13 +35,14 @@ interface Props {
 
 const DONE_SEGMENTS = 30;
 
-type View = 'tree' | 'my-day' | 'board';
-const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' }[] = [
+type View = 'tree' | 'my-day' | 'board' | 'chats';
+const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' }[] = [
   { id: 'tree', label: 'Tree map', icon: 'tree' },
   { id: 'my-day', label: 'My day', icon: 'day' },
   { id: 'board', label: 'Open board', icon: 'board' },
+  { id: 'chats', label: 'Chats', icon: 'chat' },
 ];
-const viewFromHash = (hash: string): View => (hash === '#my-day' ? 'my-day' : hash === '#board' ? 'board' : 'tree');
+const viewFromHash = (hash: string): View => VIEWS.find((v) => `#${v.id}` === hash)?.id ?? 'tree';
 
 function initials(name: string): string {
   return name
@@ -52,6 +56,7 @@ function initials(name: string): string {
 
 export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const { snapshot, editor, viewAs } = useSpaceEditor(loaded);
+  const chat = useChat(snapshot, editor);
   const { space, me, members, today } = snapshot;
   const [dialog, setDialog] = useState<DialogState>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -101,7 +106,11 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
 
   const [selectedId, setSelectedId] = useState<string | null>(() => attention[0]?.task.nodeId ?? roots[0]?.id ?? null);
   const selected = nodes.find((n) => n.id === selectedId) ?? nodes.find((n) => n.id === roots[0]?.id) ?? null;
-  const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast }), [snapshot, nodes, editor]);
+  const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast, chat }), [snapshot, nodes, editor, chat]);
+  const chatUnread = useMemo(
+    () => (chat.state ? groupsFor(snapshot.me, snapshot.members, chat.state.groups).reduce((n, g) => n + unreadCount(chat.state!, g.id, snapshot.me.id), 0) : 0),
+    [chat.state, snapshot.me, snapshot.members],
+  );
   const canAddTeam = canManageStructure(me, null, nodes);
   const coordinator = canManagePeople(me);
   const countdown = countdownLabel(space.eventDate, today);
@@ -200,6 +209,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                   {v.label}
                   {v.id === 'my-day' && <span className="count">{dayCount}</span>}
                   {v.id === 'board' && <span className="count">{boardCount}</span>}
+                  {v.id === 'chats' && chatUnread > 0 && <span className="count unread">{chatUnread}</span>}
                 </a>
               ))}
             </nav>
@@ -280,6 +290,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             {view === 'tree' && !snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
             {view === 'my-day' && <MyDay tasks={readable} onBoard={() => go('board')} />}
             {view === 'board' && <OpenBoard tasks={readable} />}
+            {view === 'chats' && <ChatView chat={chat} />}
 
             {view === 'tree' && !hasTeams && (
               <section className="empty">

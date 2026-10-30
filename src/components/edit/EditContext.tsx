@@ -9,6 +9,7 @@ import type { SpaceSnapshot } from '@/lib/snapshot';
 import { createClient } from '@/lib/supabase/client';
 import { parseAttachment, safeFileName } from '@/lib/validate';
 import type { TreeNode } from '@/lib/types';
+import type { ChatApi } from '../chat/useChat';
 
 /** Which form is open. */
 export type DialogState =
@@ -29,6 +30,7 @@ export interface EditContextValue {
   open: (dialog: DialogState) => void;
   /** A short "saved" message. */
   notify: (message: string) => void;
+  chat: ChatApi;
 }
 
 const Ctx = createContext<EditContextValue | null>(null);

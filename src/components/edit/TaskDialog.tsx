@@ -62,6 +62,63 @@ function ReasonAndNotes({ status, task }: { status: TaskStatus; task: Task | nul
   );
 }
 
+/** "I'm blocked": asks why, marks the task blocked and tells the owner's boss's group in one go. */
+function BlockedButton({ task, onDone }: { task: Task; onDone: () => void }) {
+  const { chat, notify } = useEdit();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (task.status === 'blocked' || task.status === 'done') return null;
+  if (!asking) {
+    return (
+      <button type="button" className="button secondary blockedButton" onClick={() => setAsking(true)}>
+        <Icon name="megaphone" size={18} />
+        I&apos;m blocked
+      </button>
+    );
+  }
+  async function send() {
+    if (!reason.trim()) return setError('Say what the task is waiting on, so the people above you can help.');
+    setBusy(true);
+    const r = await chat.reportBlocked(task.id, reason);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    notify('Marked blocked and told your group');
+    onDone();
+  }
+  return (
+    <div className="danger blockedAsk" role="group" aria-label="I'm blocked">
+      <label className="field">
+        <span className="label">What is it waiting on?</span>
+        <input
+          autoFocus
+          value={reason}
+          maxLength={LIMITS.reason}
+          onChange={(e) => setReason(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void send();
+            }
+          }}
+          placeholder="e.g. waiting for the vendor to confirm numbers"
+        />
+      </label>
+      <span className="hint">This marks the task blocked and posts the reason to your lead&apos;s group chat.</span>
+      <div className="buttonRow">
+        <button type="button" className="button danger" disabled={busy} onClick={send}>
+          {busy ? 'Sending…' : 'Mark blocked and tell the group'}
+        </button>
+        <button type="button" className="button secondary" onClick={() => setAsking(false)}>
+          Cancel
+        </button>
+      </div>
+      {error && <p className="errorText">{error}</p>}
+    </div>
+  );
+}
+
 /** Adding a task, or opening one: full editing, status only, or read-only, by the same rules the database uses. */
 export function TaskDialog({
   taskId,
@@ -199,6 +256,7 @@ export function TaskDialog({
             them.
           </span>
         </div>
+        <BlockedButton task={task} onDone={onClose} />
         <StatusPicker value={status} onChange={setStatus} />
         <ReasonAndNotes status={status} task={task} />
         <TaskParts task={task} />
@@ -294,6 +352,7 @@ export function TaskDialog({
           <span className="hint">S takes hours, M a few days, L a week or more.</span>
         </div>
       </div>
+      {task && <BlockedButton task={task} onDone={onClose} />}
       <StatusPicker value={status} onChange={setStatus} />
       <ReasonAndNotes status={status} task={task} />
       {task ? <TaskParts task={task} /> : <p className="hint muted">Add a checklist and files once the task is saved.</p>}

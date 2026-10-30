@@ -2,7 +2,7 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 5, group chats.
+Next: Phase 6, alerts and escalation.
 
 ## Phase 0: visual directions (done)
 
@@ -43,6 +43,17 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - `supabase/migrations/0003_checklists_attachments.sql`: tables, row-level security and storage policies. Database tests stub Supabase Storage's tables to test the storage policies.
 - Tests: 175 pass. Each new rule was broken on purpose (8 of 8 caught; two tests were first passing for the wrong reason and were tightened). Browser script: 32 checks on laptop and phone, plus the Phase 3 script again (20 of 20).
 
+## Phase 5: group chats (done, 30 October 2026)
+
+- Every coordinator, head and sub-head has a group of themselves and everyone below them. Membership is worked out from the reporting lines on every read, so it follows changes at once: someone moved out of the chain stops seeing the group, someone moved in sees its whole history.
+- Text, photo or file (10 MB), reply, @mention with suggestions, reactions (+1, Seen, On it, Thanks), edit and delete your own ("message deleted" keeps its place), pin (leader), unread counts and a "New" marker, search within a group, link a task, announcements-only switch for the leader.
+- "I'm blocked" on a task asks for the reason, marks the task blocked and posts the reason with the task to the group run by the owner's boss.
+- Every chat says plainly that group chats are encrypted in transit and at rest but not end-to-end, and that whoever runs the database can read them.
+- Real spaces read and write chat straight from the browser under row-level security and listen for changes with Supabase Realtime. The demo has sample conversations; "Viewing as" shows each person's groups.
+- `supabase/migrations/0004_group_chats.sql`. Tests as different users include: an outsider cannot read a group; someone moved out of the chain loses it; nobody can edit or delete someone else's message. 12 rules broken on purpose, 12 caught.
+- Tests: 201 pass. Browser scripts: chat 31 checks (laptop and phone), Phase 4 32, Phase 3 20, all passing, no console errors.
+- Fixed while testing: a linked task's title was shown in the demo to people who may not read that task; cards now show only tasks the viewer may read.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
@@ -51,6 +62,7 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 
 - Anything against a live Supabase project: the migrations, row-level security on real Supabase, Realtime.
 - The server actions (saving a real space) and file uploads to real Supabase Storage. Their rules are tested in PGlite with a stand-in for Storage; the code has never talked to Supabase.
+- Group chat against real Supabase: Realtime delivery, read markers, chat file uploads. The rules are tested in PGlite; the browser code has never talked to Supabase.
 - Google sign-in end to end.
 - The spaces list, join page and a real space were not seen in a browser: without Supabase they redirect to sign-in. The space view's empty state and invite box were checked through a temporary preview page.
 - Phone push, email delivery (not built yet).
