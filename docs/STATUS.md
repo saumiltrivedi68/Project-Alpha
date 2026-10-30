@@ -2,7 +2,7 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
-Next: Phase 10, templates, event-day mode, search, export, activity feed, dark-mode finish.
+**All ten phases are built.** From here until the credit ends (5 November 2026, 1:29 PM IST), only fixes, no new features. The biggest open risk is that nothing has run against a live Supabase project yet: see "Untested" at the end, and `docs/SETUP.md` for the steps to try it.
 
 To run it with real people, follow `docs/SETUP.md`.
 
@@ -137,6 +137,45 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
   - the passphrase hint was read as part of the field's name;
   - the send button in both chats was 40px tall on phones, not 44px (missed in Phase 5).
 
+## Phase 10: theme, export, search, templates, activity, event day (done, 30 October 2026)
+
+- **Theme:** System, Dark or Light, in the page header and the laptop rail, kept per browser. A small script applies it before the page paints, so it never flashes the wrong theme.
+- **CSV export:** the tasks you can read (tree, My day and board views), and the workload table. Cells a spreadsheet would run as formulas (starting with `=`, `+`, `-`, `@`) are neutralised. A byte-order mark makes Excel read Indian names and ₹ correctly.
+- **Search** (`/` or the magnifier):
+  - covers tasks, teams, people and messages in your group chats;
+  - ignores case and accents;
+  - lists open work first;
+  - a result opens the task, the team on the tree, a private chat with the person, or the group chat.
+  Private messages are never searched (only the two devices can read them), and the dialog says so. Chats can now be linked directly (`#chats:group:<id>`, `#chats:dm:<member>`).
+- **Templates:** in an empty space, the coordinator can start from "College fest" (9 teams, 24 sub-teams) or "Group project" (5 teams). Adding to an existing tree isn't offered, so nothing is merged into someone's work.
+- **Activity:** a tab in the bell's dialog, in plain sentences ("Pooja Verma marked Barricades blocked: …"). `0008_activity.sql`:
+  - the database writes entries itself from triggers;
+  - you see an entry only if you can read the task or team it is about;
+  - nobody can write entries directly;
+  - deleting a task deletes its entries, so its title cannot outlive the right to read it.
+- **Event day** (tap the countdown, or `#event-day`):
+  - large countdown, what's on now and next;
+  - live status board for every team;
+  - run of show with a now line, and a flag on anything past its time but not done;
+  - checklists still to finish, and a contact sheet.
+
+  `0009_event_day.sql`:
+  - everyone in the space reads the run of show;
+  - the coordinator and the heads above a team edit its items;
+  - the person running an item can change only its status and note;
+  - phone numbers are shared only by their owner (through `set_my_phone`), never set by anyone else, the coordinator included.
+
+  Times are entered and shown on the space's clock, tested across a daylight-saving change. The demo can preview the evening of the fest.
+- **Tests:** 341 pass.
+  - Rules broken on purpose: activity 9 of 9 caught, event day 10 of 10.
+  - Unit tests for CSV escaping, search ranking and visibility, templates, activity sentences, time zones and the event-day rules.
+  - Browser scripts for this phase: 15 + 19 + 8 + 26 checks.
+  - All earlier scripts pass again: 273 browser checks in total, across Phases 3 to 10.
+- **Fixed while testing:**
+  - a link to a chat was overridden by "open the first group";
+  - the template message said "34 teams" for 9 teams and 24 sub-teams;
+  - finished tasks ranked above open ones in search.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
@@ -152,5 +191,6 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
 - Push on an actual iPhone (home-screen app) and Android phone.
 - Private messages against real Supabase: key and backup upserts, sending, Realtime, and encrypted file upload and download in the `private-files` bucket. The rules are tested in PGlite and the encryption in Node and Chromium; the browser code has not talked to Supabase.
 - Argon2id at 64 MiB on a real low-end phone (it may be slow or run short of memory; the settings are stored with each backup, so they can be changed later without losing keys).
+- Templates, activity and event day against real Supabase (the server actions, the activity triggers firing on real edits, phone sharing through `set_my_phone`). The rules are tested in PGlite.
 - Requests against real Supabase: the server actions and `decide_request` over the network. The rules are tested in PGlite.
 - Antaragni team names come from public listings found by search; antaragni.in could not be reached from this workspace to confirm them.
