@@ -1,0 +1,53 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SpaceSnapshot } from '../snapshot';
+import { buildSnapshot, type SpaceRows } from './mapRows';
+
+/**
+ * Reads one space as the signed-in person. Row-level security in the database
+ * decides which teams and tasks come back, so this never filters by role itself.
+ * Returns null when the space does not exist or the person is not in it.
+ */
+export async function loadSnapshot(
+  supabase: SupabaseClient,
+  spaceId: string,
+  userId: string,
+  today: string,
+): Promise<SpaceSnapshot | null> {
+  const [space, members, nodes, tasks, deps] = await Promise.all([
+    supabase
+      .from('spaces')
+      .select('id, name, event_date, tree_visibility, members_can_self_create, invite_code')
+      .eq('id', spaceId)
+      .maybeSingle(),
+    supabase.from('members').select('id, space_id, user_id, role, parent_member_id, node_id').eq('space_id', spaceId),
+    supabase.from('nodes').select('id, space_id, parent_id, name, head_member_id, sort').eq('space_id', spaceId),
+    supabase
+      .from('tasks')
+      .select('id, space_id, node_id, title, owner_member_id, created_by_member_id, size, status, due_at, blocked_reason, open_to_claim, done_at')
+      .eq('space_id', spaceId),
+    supabase.from('node_dependencies').select('id, space_id, node_id, waits_on_node_id, note').eq('space_id', spaceId),
+  ]);
+
+  for (const result of [space, members, nodes, tasks, deps]) {
+    if (result.error) throw new Error(result.error.message);
+  }
+  if (!space.data) return null;
+
+  // members.user_id points at auth.users, so names come from a second query.
+  const userIds = (members.data ?? []).map((m) => m.user_id as string);
+  const profiles = userIds.length
+    ? await supabase.from('profiles').select('id, display_name').in('id', userIds)
+    : { data: [], error: null };
+  if (profiles.error) throw new Error(profiles.error.message);
+
+  const rows = {
+    space: space.data,
+    members: members.data ?? [],
+    profiles: profiles.data ?? [],
+    nodes: nodes.data ?? [],
+    tasks: tasks.data ?? [],
+    deps: deps.data ?? [],
+  } as SpaceRows;
+
+  return buildSnapshot(rows, userId, today);
+}
