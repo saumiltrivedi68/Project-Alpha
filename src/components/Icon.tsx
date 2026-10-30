@@ -31,6 +31,16 @@ const PATHS = {
     </>
   ),
   check: <path d="m4.4 10.4 3.6 3.6 7.6-8" />,
+  close: <path d="M5.2 5.2l9.6 9.6M14.8 5.2l-9.6 9.6" />,
+  edit: <path d="M12.6 3.8 16.2 7.4 7.4 16.2l-4 .4.4-4zM10.8 5.6l3.6 3.6" />,
+  trash: <path d="M3.8 5.6h12.4M8 5.6V3.6h4v2M5.6 5.6l.8 10.8h7.2l.8-10.8M8.6 8.6v5M11.4 8.6v5" />,
+  settings: (
+    <>
+      <path d="M3.4 6.4h13.2M3.4 13.6h13.2" />
+      <circle cx="7.6" cy="6.4" r="2" fill="var(--panel)" />
+      <circle cx="12.4" cy="13.6" r="2" fill="var(--panel)" />
+    </>
+  ),
   eye: (
     <>
       <path d="M2 10s3-5.6 8-5.6 8 5.6 8 5.6-3 5.6-8 5.6S2 10 2 10z" />

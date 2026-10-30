@@ -125,6 +125,7 @@ export function demoSnapshot(today: string): SpaceSnapshot {
     spaceId: 'demo',
     nodeId,
     title,
+    notes: null,
     ownerMemberId: owner,
     createdByMemberId: 'aditi',
     size,

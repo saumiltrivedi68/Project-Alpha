@@ -23,7 +23,7 @@ export async function loadSnapshot(
     supabase.from('nodes').select('id, space_id, parent_id, name, head_member_id, sort').eq('space_id', spaceId),
     supabase
       .from('tasks')
-      .select('id, space_id, node_id, title, owner_member_id, created_by_member_id, size, status, due_at, blocked_reason, open_to_claim, done_at')
+      .select('id, space_id, node_id, title, notes, owner_member_id, created_by_member_id, size, status, due_at, blocked_reason, open_to_claim, done_at')
       .eq('space_id', spaceId),
     supabase.from('node_dependencies').select('id, space_id, node_id, waits_on_node_id, note').eq('space_id', spaceId),
   ]);

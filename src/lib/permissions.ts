@@ -55,6 +55,68 @@ export function canClaim(task: Task): boolean {
   return task.openToClaim && task.ownerMemberId === null;
 }
 
+/** Coordinator, or the head of this node or of any node above it. Mirrors can_edit_node. */
+export function canEditNode(actor: Member, nodeId: string, nodes: TreeNode[]): boolean {
+  if (actor.role === 'coordinator') return true;
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const seen = new Set<string>();
+  let current = byId.get(nodeId);
+  while (current && !seen.has(current.id)) {
+    if (current.headMemberId === actor.id) return true;
+    seen.add(current.id);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return false;
+}
+
+/** Adding a team under `parentId`; a new top-level team needs the coordinator. Mirrors can_manage_structure. */
+export function canManageStructure(actor: Member, parentId: string | null, nodes: TreeNode[]): boolean {
+  if (parentId === null) return actor.role === 'coordinator';
+  return canEditNode(actor, parentId, nodes);
+}
+
+/**
+ * Renaming, moving, deleting a team or changing who heads it: you manage what
+ * sits below you, so this needs rights over the team above it.
+ */
+export function canChangeNode(actor: Member, node: TreeNode, nodes: TreeNode[]): boolean {
+  return canManageStructure(actor, node.parentId, nodes);
+}
+
+/** Where `node` may be moved: places the actor manages, never under itself. `null` is the top level. */
+export function moveTargets(actor: Member, node: TreeNode, nodes: TreeNode[]): (string | null)[] {
+  const below = new Set([node.id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const n of nodes) {
+      if (n.parentId && below.has(n.parentId) && !below.has(n.id)) {
+        below.add(n.id);
+        grew = true;
+      }
+    }
+  }
+  const out: (string | null)[] = [];
+  if (canManageStructure(actor, null, nodes)) out.push(null);
+  for (const n of nodes) if (!below.has(n.id) && canManageStructure(actor, n.id, nodes)) out.push(n.id);
+  return out;
+}
+
+/** Roles, reporting lines, teams and space settings belong to the coordinator. */
+export function canManagePeople(actor: Member): boolean {
+  return actor.role === 'coordinator';
+}
+
+/** People `memberId` may report to: anyone except themselves and those below them. */
+export function reportingCandidates(memberId: string, members: Member[]): Member[] {
+  return members.filter((m) => m.id !== memberId && !isAncestor(members, memberId, m.id));
+}
+
+/** People the actor may give a task to. */
+export function assignableOwners(actor: Member, members: Member[], space: Space): Member[] {
+  return members.filter((m) => canCreateTask(actor, m.id, members, space));
+}
+
 export function canSeeFullTree(actor: Member, space: Space): boolean {
   if (space.treeVisibility === 'team') return true;
   return actor.role === 'coordinator' || actor.role === 'head';
@@ -69,7 +131,10 @@ export function visibleNodeIds(actor: Member, space: Space, nodes: TreeNode[]): 
   if (canSeeFullTree(actor, space)) return new Set(nodes.map((n) => n.id));
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const visible = new Set<string>();
-  if (!actor.nodeId || !byId.has(actor.nodeId)) return visible;
+  if (!actor.nodeId || !byId.has(actor.nodeId)) {
+    for (const n of nodes) if (canEditNode(actor, n.id, nodes)) visible.add(n.id);
+    return visible;
+  }
 
   const climb = (startId: string, onNode: (id: string) => void) => {
     const seen = new Set<string>();
@@ -81,6 +146,8 @@ export function visibleNodeIds(actor: Member, space: Space, nodes: TreeNode[]): 
     }
   };
 
+  // Teams the actor may edit (they head it or something above it) are always visible.
+  for (const n of nodes) if (canEditNode(actor, n.id, nodes)) visible.add(n.id);
   // Ancestors (and the node itself).
   climb(actor.nodeId, (id) => visible.add(id));
   // Descendants: any node whose parent chain reaches the actor's node.

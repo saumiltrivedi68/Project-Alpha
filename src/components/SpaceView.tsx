@@ -1,15 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { countdownLabel } from '@/lib/format';
 import { needsAttention, rollUp } from '@/lib/health';
-import { visibleNodeIds } from '@/lib/permissions';
+import { canManagePeople, canManageStructure, visibleNodeIds } from '@/lib/permissions';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { indexTree } from '@/lib/tree';
 import type { Health } from '@/lib/types';
 import { AttentionList } from './AttentionList';
 import { DetailPanel } from './DetailPanel';
+import { type DialogState, EditProvider, useSpaceEditor } from './edit/EditContext';
+import { ROLE_LABEL } from './edit/labels';
+import { AddNodeDialog, EditNodeDialog } from './edit/NodeDialog';
+import { PeopleDialog, SettingsDialog } from './edit/SpaceDialogs';
+import { TaskDialog } from './edit/TaskDialog';
 import { Icon } from './Icon';
 import { InviteBox } from './InviteBox';
 import { Outline } from './Outline';
@@ -35,8 +40,17 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-export function SpaceView({ snapshot, backHref, backLabel }: Props) {
+export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
+  const { snapshot, editor, viewAs } = useSpaceEditor(loaded);
   const { space, me, members, today } = snapshot;
+  const [dialog, setDialog] = useState<DialogState>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const close = useCallback(() => setDialog(null), []);
 
   // Show only what this person is allowed to see.
   const visible = useMemo(() => visibleNodeIds(me, space, snapshot.nodes), [me, space, snapshot.nodes]);
@@ -60,7 +74,10 @@ export function SpaceView({ snapshot, backHref, backLabel }: Props) {
   const doneCount = tasks.filter((t) => t.status === 'done').length;
 
   const [selectedId, setSelectedId] = useState<string | null>(() => attention[0]?.task.nodeId ?? roots[0]?.id ?? null);
-  const selected = nodes.find((n) => n.id === selectedId) ?? null;
+  const selected = nodes.find((n) => n.id === selectedId) ?? nodes.find((n) => n.id === roots[0]?.id) ?? null;
+  const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast }), [snapshot, nodes, editor]);
+  const canAddTeam = canManageStructure(me, null, nodes);
+  const coordinator = canManagePeople(me);
   const countdown = countdownLabel(space.eventDate, today);
   const hasTeams = nodes.length > 0;
 
@@ -75,6 +92,7 @@ export function SpaceView({ snapshot, backHref, backLabel }: Props) {
   };
 
   return (
+    <EditProvider value={edit}>
     <div className="shell">
       <nav className="rail" aria-label="Sangam">
         <span className="logo" aria-hidden="true">
@@ -150,6 +168,40 @@ export function SpaceView({ snapshot, backHref, backLabel }: Props) {
             <div className="viewHead">
               <h2>Tree map</h2>
               {snapshot.demo && <span className="tag">Sample data</span>}
+              <div className="viewTools">
+                {canAddTeam && hasTeams && (
+                  <button type="button" className="button small" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
+                    <Icon name="plus" size={16} />
+                    Add team
+                  </button>
+                )}
+                {coordinator && (
+                  <>
+                    <button type="button" className="button small secondary" onClick={() => setDialog({ kind: 'people' })}>
+                      <Icon name="people" size={16} />
+                      People
+                    </button>
+                    <button type="button" className="button small secondary" onClick={() => setDialog({ kind: 'settings' })}>
+                      <Icon name="settings" size={16} />
+                      Settings
+                    </button>
+                  </>
+                )}
+                {snapshot.demo && (
+                  <label className="viewAs">
+                    <span className="label">Viewing as</span>
+                    <select value={me.id} onChange={(e) => viewAs(e.target.value)}>
+                      {[...members]
+                        .sort((a, b) => a.name.localeCompare(b.name))
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} · {ROLE_LABEL[m.role]}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+              </div>
               {hasTeams && (
                 <ul className="legend" aria-label="Legend">
                   <li>
@@ -193,10 +245,18 @@ export function SpaceView({ snapshot, backHref, backLabel }: Props) {
               <section className="empty">
                 <h3>No teams yet</h3>
                 <p>
-                  {me.role === 'coordinator'
-                    ? 'Teams such as Marketing, Show Management and Hospitality & Transport will appear here as a tree once they are added. Adding teams and tasks is the next part being built.'
+                  {canAddTeam
+                    ? 'Start with the big teams, such as Marketing, Show Management and Hospitality & Transport. Each one can have sub-teams, a head and its own tasks.'
                     : 'You are in this space, but the coordinator has not placed you in a team yet. Your team will appear here once they do.'}
                 </p>
+                {canAddTeam && (
+                  <div className="buttonRow" style={{ marginTop: 14 }}>
+                    <button type="button" className="button" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
+                      <Icon name="plus" size={18} />
+                      Add the first team
+                    </button>
+                  </div>
+                )}
               </section>
             )}
 
@@ -237,5 +297,16 @@ export function SpaceView({ snapshot, backHref, backLabel }: Props) {
         </div>
       </div>
     </div>
+    {dialog?.kind === 'addNode' && <AddNodeDialog parentId={dialog.parentId} onClose={close} />}
+    {dialog?.kind === 'editNode' && <EditNodeDialog nodeId={dialog.nodeId} onClose={close} />}
+    {dialog?.kind === 'addTask' && <TaskDialog nodeId={dialog.nodeId} onClose={close} />}
+    {dialog?.kind === 'task' && <TaskDialog taskId={dialog.taskId} onClose={close} />}
+    {dialog?.kind === 'settings' && <SettingsDialog onClose={close} />}
+    {dialog?.kind === 'people' && <PeopleDialog onClose={close} />}
+    <p className={toast ? 'toast' : 'sr-only'} role="status">
+      {toast && <Icon name="check" size={18} />}
+      {toast}
+    </p>
+    </EditProvider>
   );
 }

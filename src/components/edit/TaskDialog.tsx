@@ -1,0 +1,299 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { dueLabel } from '@/lib/format';
+import { assignableOwners, canClaim, canCreateTask, taskEditRight } from '@/lib/permissions';
+import type { Task, TaskSize, TaskStatus } from '@/lib/types';
+import { LIMITS, parseTaskInput, parseTaskStatusInput } from '@/lib/validate';
+import { Icon } from '../Icon';
+import { useEdit } from './EditContext';
+import { memberOptions, nodeOptions, nodePath } from './labels';
+import { FormError, Modal } from './Modal';
+
+const STATUSES: [TaskStatus, string][] = [
+  ['todo', 'To do'],
+  ['doing', 'Doing'],
+  ['blocked', 'Blocked'],
+  ['done', 'Done'],
+];
+const SIZES: TaskSize[] = ['S', 'M', 'L'];
+const OPEN_BOARD = '__open';
+
+function StatusPicker({ value, onChange }: { value: TaskStatus; onChange: (s: TaskStatus) => void }) {
+  return (
+    <div className="field">
+      <span className="label" id="status-label">
+        Status
+      </span>
+      <div className="segmented" role="radiogroup" aria-labelledby="status-label">
+        {STATUSES.map(([s, label]) => (
+          <label key={s}>
+            <input type="radio" name="status" value={s} checked={value === s} onChange={() => onChange(s)} />
+            <span className={s === 'blocked' ? 'blocked' : ''}>{label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ReasonAndNotes({ status, task }: { status: TaskStatus; task: Task | null }) {
+  return (
+    <>
+      {status === 'blocked' && (
+        <label className="field">
+          <span className="label">What is it waiting on?</span>
+          <input
+            name="blockedReason"
+            required
+            maxLength={LIMITS.reason}
+            defaultValue={task?.blockedReason ?? ''}
+            placeholder="e.g. waiting for the vendor to confirm numbers"
+          />
+          <span className="hint">The people above you see this, so they can help unblock it.</span>
+        </label>
+      )}
+      <label className="field">
+        <span className="label">Notes</span>
+        <textarea name="notes" maxLength={LIMITS.notes} defaultValue={task?.notes ?? ''} placeholder="Links, contacts, what was agreed" />
+      </label>
+    </>
+  );
+}
+
+/** Adding a task, or opening one: full editing, status only, or read-only, by the same rules the database uses. */
+export function TaskDialog({ taskId, nodeId, onClose }: { taskId?: string; nodeId?: string; onClose: () => void }) {
+  const { snapshot, nodes, editor, notify } = useEdit();
+  const { me, members, space, today } = snapshot;
+  const task = taskId ? (snapshot.tasks.find((t) => t.id === taskId) ?? null) : null;
+  const right = task ? taskEditRight(me, task, members) : 'full';
+  const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'todo');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (taskId && !task) {
+    return (
+      <Modal title="Task not found" onClose={onClose}>
+        <p className="muted">This task was deleted or moved somewhere you cannot see.</p>
+      </Modal>
+    );
+  }
+
+  const owners = memberOptions(assignableOwners(me, members, space), me.id);
+  const openBoardAllowed = canCreateTask(me, null, members, space);
+  const ownerName = (id: string | null) => (id ? (members.find((m) => m.id === id)?.name ?? 'Someone') : 'Open board');
+  const creatorName = task?.createdByMemberId ? (members.find((m) => m.id === task.createdByMemberId)?.name ?? 'someone') : 'someone';
+
+  async function run(call: () => Promise<{ ok: boolean; error?: string }>, done: string) {
+    setBusy(true);
+    const result = await call();
+    setBusy(false);
+    if (!result.ok) return setError(result.error ?? 'That was not saved. Please try again.');
+    notify(done);
+    onClose();
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    if (right === 'status') {
+      const input = parseTaskStatusInput({ status, blockedReason: form.get('blockedReason'), notes: form.get('notes') });
+      if (!input.ok) return setError(input.error);
+      return run(() => editor.updateTaskStatus(task!.id, input.value), 'Task updated');
+    }
+    const owner = String(form.get('owner') ?? '');
+    const input = parseTaskInput({
+      nodeId: form.get('nodeId'),
+      title: form.get('title'),
+      notes: form.get('notes'),
+      ownerMemberId: owner === OPEN_BOARD ? null : owner,
+      openToClaim: owner === OPEN_BOARD,
+      dueAt: form.get('dueAt'),
+      size: form.get('size'),
+      status,
+      blockedReason: form.get('blockedReason'),
+    });
+    if (!input.ok) return setError(input.error);
+    if (task) return run(() => editor.updateTask(task.id, input.value), 'Task saved');
+    return run(() => editor.addTask(input.value), `Added ${input.value.title}`);
+  }
+
+  // ---------------------------------------------------------------- read-only
+  if (task && right === 'none') {
+    return (
+      <Modal
+        title={task.title}
+        eyebrow={nodePath(nodes, task.nodeId)}
+        onClose={onClose}
+        footer={
+          <>
+            <span className="spacer" />
+            <button type="button" className="button secondary" onClick={onClose}>
+              Close
+            </button>
+            {canClaim(task) && (
+              <button type="button" className="button" disabled={busy} onClick={() => run(() => editor.claimTask(task.id), 'It is yours now')}>
+                {busy ? 'Claiming…' : 'Claim it'}
+              </button>
+            )}
+          </>
+        }
+      >
+        <div className="readOnly">
+          <span>
+            {ownerName(task.ownerMemberId)} · {dueLabel(task.dueAt, today)} · {STATUSES.find(([s]) => s === task.status)?.[1]}
+          </span>
+          {task.blockedReason && <span className="errorText">Blocked: {task.blockedReason}</span>}
+          {task.notes && <span>{task.notes}</span>}
+          <span className="rule">
+            {canClaim(task)
+              ? 'This task is on the open board. Claim it to make it yours.'
+              : 'Only the owner and the people above them can change this task.'}
+          </span>
+        </div>
+        <FormError error={error} />
+      </Modal>
+    );
+  }
+
+  // ---------------------------------------------------------------- status only
+  if (task && right === 'status') {
+    return (
+      <Modal
+        title={task.title}
+        eyebrow={nodePath(nodes, task.nodeId)}
+        onClose={onClose}
+        onSubmit={submit}
+        footer={
+          <>
+            <span className="spacer" />
+            <button type="button" className="button secondary" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="button" disabled={busy}>
+              {busy ? 'Saving…' : 'Save'}
+            </button>
+          </>
+        }
+      >
+        <div className="readOnly">
+          <span>
+            Yours · {dueLabel(task.dueAt, today)} · size {task.size}
+          </span>
+          <span className="rule">
+            {creatorName} gave you this task, so you can change its status and notes. To change the title, date or owner, ask
+            them.
+          </span>
+        </div>
+        <StatusPicker value={status} onChange={setStatus} />
+        <ReasonAndNotes status={status} task={task} />
+        <FormError error={error} />
+      </Modal>
+    );
+  }
+
+  // ---------------------------------------------------------------- full
+  const startNode = task?.nodeId ?? nodeId ?? nodes[0]?.id ?? '';
+  const startOwner = task ? (task.openToClaim ? OPEN_BOARD : (task.ownerMemberId ?? '')) : owners.some((o) => o.id === me.id) ? me.id : '';
+  const ownerChoices = task?.ownerMemberId && !owners.some((o) => o.id === task.ownerMemberId)
+    ? [{ id: task.ownerMemberId, label: ownerName(task.ownerMemberId) }, ...owners]
+    : owners;
+
+  return (
+    <Modal
+      title={task ? 'Edit task' : 'Add a task'}
+      eyebrow={nodePath(nodes, startNode)}
+      onClose={onClose}
+      onSubmit={submit}
+      footer={
+        <>
+          {task && !confirmDelete && (
+            <button type="button" className="button quiet" onClick={() => setConfirmDelete(true)}>
+              <Icon name="trash" size={18} />
+              Delete
+            </button>
+          )}
+          <span className="spacer" />
+          <button type="button" className="button secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="button" disabled={busy}>
+            {busy ? 'Saving…' : task ? 'Save' : 'Add task'}
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span className="label">Task</span>
+        <input name="title" required maxLength={LIMITS.title} defaultValue={task?.title ?? ''} autoFocus={!task} placeholder="Book the generator for Pronite 1" />
+      </label>
+      <div className="fieldRow">
+        <label className="field">
+          <span className="label">Team</span>
+          <select name="nodeId" defaultValue={startNode}>
+            {nodeOptions(nodes).map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="label">Owner</span>
+          <select name="owner" defaultValue={startOwner}>
+            {!startOwner && <option value="">Pick someone…</option>}
+            {ownerChoices.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+            {openBoardAllowed && <option value={OPEN_BOARD}>Open board · anyone can claim it</option>}
+          </select>
+        </label>
+      </div>
+      <div className="fieldRow">
+        <label className="field">
+          <span className="label">Due</span>
+          <input name="dueAt" type="date" defaultValue={task?.dueAt ?? ''} min={task ? undefined : today} />
+        </label>
+        <div className="field">
+          <span className="label" id="size-label">
+            Size
+          </span>
+          <div className="segmented" role="radiogroup" aria-labelledby="size-label">
+            {SIZES.map((s) => (
+              <label key={s}>
+                <input type="radio" name="size" value={s} defaultChecked={(task?.size ?? 'M') === s} />
+                <span>{s}</span>
+              </label>
+            ))}
+          </div>
+          <span className="hint">S takes hours, M a few days, L a week or more.</span>
+        </div>
+      </div>
+      <StatusPicker value={status} onChange={setStatus} />
+      <ReasonAndNotes status={status} task={task} />
+      {task && (
+        <p className="hint muted">
+          You can change everything here because {task.createdByMemberId === me.id ? 'you created this task' : 'you are above its owner'}.
+        </p>
+      )}
+      {confirmDelete && task && (
+        <div className="danger" role="group" aria-label="Confirm delete">
+          <b>Delete “{task.title}”?</b>
+          <span>This cannot be undone.</span>
+          <div className="buttonRow">
+            <button type="button" className="button danger" disabled={busy} onClick={() => run(() => editor.deleteTask(task.id), 'Task deleted')}>
+              {busy ? 'Deleting…' : 'Delete for good'}
+            </button>
+            <button type="button" className="button secondary" onClick={() => setConfirmDelete(false)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
+      <FormError error={error} />
+    </Modal>
+  );
+}

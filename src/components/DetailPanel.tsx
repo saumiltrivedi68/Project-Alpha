@@ -1,9 +1,12 @@
 'use client';
 
 import { dueLabel, dueShort } from '@/lib/format';
+import { assignableOwners, canChangeNode, canClaim, canCreateTask, canEditNode } from '@/lib/permissions';
 import { taskHealth, type NodeSummary } from '@/lib/health';
 import { descendantIds, pathTo } from '@/lib/tree';
 import type { Health, Member, NodeDependency, Task, TaskStatus, TreeNode } from '@/lib/types';
+import { useEdit } from './edit/EditContext';
+import { Icon } from './Icon';
 import { Shape, StatusMark } from './StatusMark';
 
 interface Props {
@@ -21,6 +24,7 @@ const RANK: Record<Health, number> = { blocked: 0, risk: 1, ok: 2 };
 const STATE: Record<TaskStatus, string> = { todo: 'To do', doing: 'Doing', done: 'Done', blocked: 'Blocked' };
 
 export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, members, today }: Props) {
+  const { snapshot, open: openDialog } = useEdit();
   if (!node || !summary) {
     return <p className="detailEmpty">Pick a team on the tree to see its tasks, who leads it and what it waits on.</p>;
   }
@@ -40,6 +44,10 @@ export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, memb
   const waitsOn = deps.filter((d) => d.nodeId === node.id);
   const waitedOnBy = deps.filter((d) => d.waitsOnNodeId === node.id);
   const head = node.headMemberId ? memberName.get(node.headMemberId) : null;
+  const me = snapshot.me;
+  const canAddTask = assignableOwners(me, members, snapshot.space).length > 0 || canCreateTask(me, null, members, snapshot.space);
+  const canAddChild = canEditNode(me, node.id, nodes);
+  const canEdit = canChangeNode(me, node, nodes) || canAddChild;
 
   const row = (task: Task) => {
     const late = task.status !== 'done' && task.dueAt !== null && dueLabel(task.dueAt, today).startsWith('Overdue');
@@ -48,14 +56,17 @@ export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, memb
       inBranch.size > 1 ? nameOf.get(task.nodeId) : null,
     ].filter(Boolean);
     return (
-      <li key={task.id} className={task.status}>
-        <span className={`taskState ${task.status}`}>{STATE[task.status]}</span>
-        <span className="taskTitle">{task.title}</span>
-        <span className={`due${late ? ' late' : ''}`} aria-label={task.status === 'done' ? 'Done' : dueLabel(task.dueAt, today)}>
-          {task.status === 'done' ? '' : dueShort(task.dueAt, today)}
-        </span>
-        <span className="taskMeta">{meta.join(' · ')}</span>
-        {task.blockedReason && task.status === 'blocked' && <span className="taskReason">{task.blockedReason}</span>}
+      <li key={task.id} className={`${task.status} clickable`}>
+        <button type="button" onClick={() => openDialog({ kind: 'task', taskId: task.id })}>
+          <span className={`taskState ${task.status}`}>{STATE[task.status]}</span>
+          <span className="taskTitle">{task.title}</span>
+          <span className={`due${late ? ' late' : ''}`} aria-label={task.status === 'done' ? 'Done' : dueLabel(task.dueAt, today)}>
+            {task.status === 'done' ? '' : dueShort(task.dueAt, today)}
+          </span>
+          <span className="taskMeta">{meta.join(' · ')}</span>
+          {task.blockedReason && task.status === 'blocked' && <span className="taskReason">{task.blockedReason}</span>}
+          {canClaim(task) && <span className="claim">On the open board · claim it</span>}
+        </button>
       </li>
     );
   };
@@ -72,6 +83,29 @@ export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, memb
           </span>
         </div>
       </div>
+
+      {(canAddTask || canAddChild || canEdit) && (
+        <div className="actions">
+          {canAddTask && (
+            <button type="button" className="button small" onClick={() => openDialog({ kind: 'addTask', nodeId: node.id })}>
+              <Icon name="plus" size={16} />
+              Add task
+            </button>
+          )}
+          {canAddChild && (
+            <button type="button" className="button small secondary" onClick={() => openDialog({ kind: 'addNode', parentId: node.id })}>
+              <Icon name="plus" size={16} />
+              Sub-team
+            </button>
+          )}
+          {canEdit && (
+            <button type="button" className="button small secondary" onClick={() => openDialog({ kind: 'editNode', nodeId: node.id })}>
+              <Icon name="edit" size={16} />
+              Edit team
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="kpis">
         <div>

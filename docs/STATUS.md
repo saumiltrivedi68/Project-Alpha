@@ -2,6 +2,8 @@
 
 Updated after each phase. The brief is `docs/BUILD_BRIEF.md`.
 
+Next: Phase 4, My day, open board, checklists, attachments.
+
 ## Phase 0: visual directions (done)
 
 Mock-ups in `design/phase0/` (open `compare.html`). The owner chose **B, Control room**.
@@ -18,13 +20,26 @@ Direction B applied to every existing screen: home, sign-in, spaces list, join, 
 - `/demo` now uses Antaragni team and event names with made-up people and tasks.
 - Checks: typecheck clean, 111 tests pass, build passes. Screens checked at 1440 × 900 and 390 × 844 in dark and light: no sideways scroll, no console errors, every button and link at least 44px, all colour pairs at least 4.5:1.
 
+## Phase 3: editing structure and tasks (done, 30 October 2026)
+
+Forms for everything section 4 lists under Structure and Tasks, except templates (last phase), checklists and attachments (next phase).
+
+- Teams: add, rename, move, delete (with a confirmation that states what goes with it), set the head, set what a team waits on.
+- People (coordinator): role, who someone reports to, team. Space settings (coordinator): who sees the tree, whether members add their own tasks.
+- Tasks: add with owner, due date, size, notes; edit, reassign, delete; status, with a reason required when blocked; claim from the open board. The form gives full editing, status and notes only, or read-only, by the same rules as the database, and says why.
+- Real spaces save through server actions in `src/app/spaces/edit-actions.ts`; the database's row-level security decides. `/demo` applies the same rules in the browser (`src/lib/edits.ts`) and has a "Viewing as" picker to try each role. Nothing in the demo is saved.
+- `supabase/migrations/0002_editing_rules.sql`: deleting, renaming, moving a team or changing its head needs rights over the team above it; no team or reporting loops; a space keeps a coordinator; a space's creator is fixed; a blocked task needs a reason (cleared when unblocked); notes and reasons have length limits; tasks move only to teams the mover can see.
+- Fixed a 0001 bug: a sub-head could create a sub-team but not read it back (the new row was checked against a table it was not in yet), which made the insert fail from the app. You can now always see teams you may edit.
+- Tests: 154 pass. The database tests now load every migration in order. Each new rule was broken on purpose and a test failed each time (11 of 11). A browser script drives the demo forms through 20 checks (add, refuse a blocked task with no reason, mark done, link, delete, status-only as a member, people, settings), with no console errors. Phone dialogs: no sideways scroll; every control 44px on phones and touch screens.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
 
 ## Untested (needs something this workspace does not have)
 
-- Anything against a live Supabase project: the migration, row-level security on real Supabase, Realtime.
+- Anything against a live Supabase project: the migrations, row-level security on real Supabase, Realtime.
+- The Phase 3 server actions (saving a real space). Their rules are tested in PGlite; the actions themselves have never talked to Supabase.
 - Google sign-in end to end.
 - The spaces list, join page and a real space were not seen in a browser: without Supabase they redirect to sign-in. The space view's empty state and invite box were checked through a temporary preview page.
 - Phone push, email delivery (not built yet).

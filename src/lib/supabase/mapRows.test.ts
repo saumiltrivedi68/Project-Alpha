@@ -21,12 +21,12 @@ const rows = (): SpaceRows => ({
   ],
   tasks: [
     {
-      id: 't1', space_id: 's1', node_id: 'n1', title: 'Book vans', owner_member_id: 'm2',
+      id: 't1', space_id: 's1', node_id: 'n1', title: 'Book vans', notes: null, owner_member_id: 'm2',
       created_by_member_id: 'm1', size: 'L', status: 'doing', due_at: '2026-11-02',
       blocked_reason: null, open_to_claim: false, done_at: null,
     },
     {
-      id: 't2', space_id: 's1', node_id: 'hidden', title: 'Not placeable', owner_member_id: 'm1',
+      id: 't2', space_id: 's1', node_id: 'hidden', title: 'Not placeable', notes: 'x', owner_member_id: 'm1',
       created_by_member_id: 'm1', size: 'S', status: 'todo', due_at: null,
       blocked_reason: null, open_to_claim: false, done_at: null,
     },

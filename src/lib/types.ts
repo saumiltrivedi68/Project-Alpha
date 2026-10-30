@@ -40,6 +40,7 @@ export interface Task {
   spaceId: string;
   nodeId: string;
   title: string;
+  notes: string | null;
   ownerMemberId: string | null;
   createdByMemberId: string | null;
   size: TaskSize;

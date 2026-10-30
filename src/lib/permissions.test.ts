@@ -42,6 +42,7 @@ const task = (over: Partial<Task> = {}): Task => ({
   spaceId: 's',
   nodeId: 'teamA1',
   title: 'x',
+  notes: null,
   ownerMemberId: null,
   createdByMemberId: null,
   size: 'M',

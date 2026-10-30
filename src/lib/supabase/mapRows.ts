@@ -35,6 +35,7 @@ export interface TaskRow {
   space_id: string;
   node_id: string;
   title: string;
+  notes: string | null;
   owner_member_id: string | null;
   created_by_member_id: string | null;
   size: string;
@@ -125,6 +126,7 @@ export function buildSnapshot(rows: SpaceRows, userId: string, today: string): S
       spaceId: t.space_id,
       nodeId: t.node_id,
       title: t.title,
+      notes: t.notes ?? null,
       ownerMemberId: t.owner_member_id,
       createdByMemberId: t.created_by_member_id,
       size: oneOf(SIZES, t.size, 'M'),

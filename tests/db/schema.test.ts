@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { loadMigrations } from './harness';
 
 /**
  * Runs the real migration in an in-memory Postgres and checks the permission
@@ -85,7 +85,7 @@ const setVisibility = (v: 'heads' | 'team') =>
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(SHIM);
-  await db.exec(readFileSync(process.env.MIGRATION ?? 'supabase/migrations/0001_init.sql', 'utf8'));
+  await loadMigrations(db);
 
   for (const [name, id] of Object.entries(U)) {
     await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [

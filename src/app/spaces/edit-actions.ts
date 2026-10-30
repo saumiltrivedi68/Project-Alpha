@@ -1,0 +1,252 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { friendlyError, NOT_ALLOWED } from '@/lib/dbErrors';
+import type { EditOutcome } from '@/lib/edits';
+import { createClient } from '@/lib/supabase/server';
+import { supabaseEnv } from '@/lib/supabase/env';
+import {
+  parseDependencyInput,
+  parseMemberInput,
+  parseNodeInput,
+  parseSpaceSettings,
+  parseTaskInput,
+  parseTaskStatusInput,
+  type Result,
+} from '@/lib/validate';
+
+/*
+ * Editing a real space. Every write goes through Supabase as the signed-in
+ * person, so row-level security and the rules in supabase/migrations decide
+ * what is allowed; nothing here widens that. When a rule quietly filters a
+ * row out, Supabase reports success with no rows, so each write asks for the
+ * changed rows back and treats none as "not allowed".
+ */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BAD_REQUEST: EditOutcome = { ok: false, error: 'Something went wrong with the form. Please refresh and try again.' };
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+type Write = { data: unknown[] | null; error: { message: string } | null };
+
+async function session(spaceId: string): Promise<{ supabase: Supabase; userId: string } | EditOutcome> {
+  if (!supabaseEnv() || !UUID.test(spaceId)) return BAD_REQUEST;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { ok: false, error: 'Your sign-in has expired. Sign in again and retry.' };
+  return { supabase, userId: data.user.id };
+}
+
+function done(spaceId: string, result: Write): EditOutcome {
+  if (result.error) return { ok: false, error: friendlyError(result.error.message) };
+  if (!result.data || result.data.length === 0) return { ok: false, error: NOT_ALLOWED };
+  revalidatePath(`/spaces/${spaceId}`);
+  return { ok: true };
+}
+
+const ids = (...values: (string | null)[]) => values.every((v) => v === null || UUID.test(v));
+const invalid = <T,>(r: Result<T>): EditOutcome => ({ ok: false, error: r.ok ? '' : r.error });
+
+// ---------------------------------------------------------------- teams
+
+export async function addNodeAction(spaceId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseNodeInput(raw);
+  if (!input.ok) return invalid(input);
+  const { name, parentId, headMemberId } = input.value;
+  if (!ids(parentId, headMemberId)) return BAD_REQUEST;
+
+  const last = parentId
+    ? await s.supabase.from('nodes').select('sort').eq('space_id', spaceId).eq('parent_id', parentId).order('sort', { ascending: false }).limit(1)
+    : await s.supabase.from('nodes').select('sort').eq('space_id', spaceId).is('parent_id', null).order('sort', { ascending: false }).limit(1);
+  const sort = ((last.data?.[0]?.sort as number | undefined) ?? 0) + 1;
+
+  return done(
+    spaceId,
+    await s.supabase
+      .from('nodes')
+      .insert({ space_id: spaceId, name, parent_id: parentId, head_member_id: headMemberId, sort })
+      .select('id'),
+  );
+}
+
+export async function updateNodeAction(spaceId: string, nodeId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseNodeInput(raw);
+  if (!input.ok) return invalid(input);
+  const { name, parentId, headMemberId } = input.value;
+  if (!ids(nodeId, parentId, headMemberId)) return BAD_REQUEST;
+  return done(
+    spaceId,
+    await s.supabase
+      .from('nodes')
+      .update({ name, parent_id: parentId, head_member_id: headMemberId })
+      .eq('id', nodeId)
+      .eq('space_id', spaceId)
+      .select('id'),
+  );
+}
+
+export async function deleteNodeAction(spaceId: string, nodeId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(nodeId)) return BAD_REQUEST;
+  return done(spaceId, await s.supabase.from('nodes').delete().eq('id', nodeId).eq('space_id', spaceId).select('id'));
+}
+
+export async function addDependencyAction(spaceId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseDependencyInput(raw);
+  if (!input.ok) return invalid(input);
+  const { nodeId, waitsOnNodeId, note } = input.value;
+  if (!ids(nodeId, waitsOnNodeId)) return BAD_REQUEST;
+  return done(
+    spaceId,
+    await s.supabase
+      .from('node_dependencies')
+      .insert({ space_id: spaceId, node_id: nodeId, waits_on_node_id: waitsOnNodeId, note })
+      .select('id'),
+  );
+}
+
+export async function removeDependencyAction(spaceId: string, depId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(depId)) return BAD_REQUEST;
+  return done(spaceId, await s.supabase.from('node_dependencies').delete().eq('id', depId).eq('space_id', spaceId).select('id'));
+}
+
+// ---------------------------------------------------------------- tasks
+
+export async function addTaskAction(spaceId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseTaskInput(raw);
+  if (!input.ok) return invalid(input);
+  const t = input.value;
+  if (!ids(t.nodeId, t.ownerMemberId)) return BAD_REQUEST;
+
+  const me = await s.supabase.from('members').select('id').eq('space_id', spaceId).eq('user_id', s.userId).maybeSingle();
+  if (me.error || !me.data) return { ok: false, error: NOT_ALLOWED };
+
+  return done(
+    spaceId,
+    await s.supabase
+      .from('tasks')
+      .insert({
+        space_id: spaceId,
+        node_id: t.nodeId,
+        title: t.title,
+        notes: t.notes,
+        owner_member_id: t.ownerMemberId,
+        created_by_member_id: me.data.id,
+        open_to_claim: t.openToClaim,
+        due_at: t.dueAt,
+        size: t.size,
+        status: t.status,
+        blocked_reason: t.blockedReason,
+      })
+      .select('id'),
+  );
+}
+
+export async function updateTaskAction(spaceId: string, taskId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseTaskInput(raw);
+  if (!input.ok) return invalid(input);
+  const t = input.value;
+  if (!ids(taskId, t.nodeId, t.ownerMemberId)) return BAD_REQUEST;
+  return done(
+    spaceId,
+    await s.supabase
+      .from('tasks')
+      .update({
+        node_id: t.nodeId,
+        title: t.title,
+        notes: t.notes,
+        owner_member_id: t.ownerMemberId,
+        open_to_claim: t.openToClaim,
+        due_at: t.dueAt,
+        size: t.size,
+        status: t.status,
+        blocked_reason: t.blockedReason,
+      })
+      .eq('id', taskId)
+      .eq('space_id', spaceId)
+      .select('id'),
+  );
+}
+
+export async function updateTaskStatusAction(spaceId: string, taskId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseTaskStatusInput(raw);
+  if (!input.ok) return invalid(input);
+  if (!ids(taskId)) return BAD_REQUEST;
+  const { status, blockedReason, notes } = input.value;
+  return done(
+    spaceId,
+    await s.supabase
+      .from('tasks')
+      .update({ status, blocked_reason: blockedReason, notes })
+      .eq('id', taskId)
+      .eq('space_id', spaceId)
+      .select('id'),
+  );
+}
+
+export async function deleteTaskAction(spaceId: string, taskId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(taskId)) return BAD_REQUEST;
+  return done(spaceId, await s.supabase.from('tasks').delete().eq('id', taskId).eq('space_id', spaceId).select('id'));
+}
+
+export async function claimTaskAction(spaceId: string, taskId: string): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  if (!ids(taskId)) return BAD_REQUEST;
+  const { error } = await s.supabase.rpc('claim_task', { p_task: taskId });
+  if (error) return { ok: false, error: friendlyError(error.message) };
+  revalidatePath(`/spaces/${spaceId}`);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- people and settings
+
+export async function updateMemberAction(spaceId: string, memberId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseMemberInput(raw);
+  if (!input.ok) return invalid(input);
+  const { role, parentMemberId, nodeId } = input.value;
+  if (!ids(memberId, parentMemberId, nodeId)) return BAD_REQUEST;
+  return done(
+    spaceId,
+    await s.supabase
+      .from('members')
+      .update({ role, parent_member_id: parentMemberId, node_id: nodeId })
+      .eq('id', memberId)
+      .eq('space_id', spaceId)
+      .select('id'),
+  );
+}
+
+export async function updateSpaceAction(spaceId: string, raw: unknown): Promise<EditOutcome> {
+  const s = await session(spaceId);
+  if ('ok' in s) return s;
+  const input = parseSpaceSettings(raw);
+  if (!input.ok) return invalid(input);
+  return done(
+    spaceId,
+    await s.supabase
+      .from('spaces')
+      .update({ tree_visibility: input.value.treeVisibility, members_can_self_create: input.value.membersCanSelfCreate })
+      .eq('id', spaceId)
+      .select('id'),
+  );
+}
