@@ -82,7 +82,7 @@ export function RequestCard({ request, showTask = false }: { request: TaskReques
         </button>
       )}
       <p className="requestWhat">
-        <b>{mine ? 'You' : name(request.fromMemberId)}</b> {what} <span className="mono">· {when(request.createdAt)}</span>
+        <b>{mine ? 'You' : name(request.fromMemberId)}</b> {what} <span className="muted">· {when(request.createdAt)}</span>
       </p>
       {request.note && <p className="requestNote">“{request.note}”</p>}
       {request.status !== 'pending' && request.status !== 'withdrawn' && (

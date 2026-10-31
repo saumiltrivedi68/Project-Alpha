@@ -127,7 +127,7 @@ export function WorkloadView({ tasks }: { tasks: Task[] }) {
             Export CSV
           </button>
         </div>
-        <p className="mono loadSummary">
+        <p className="loadSummary">
           {flagged === 0 ? 'Nothing stands out right now.' : `${flagged} ${flagged === 1 ? 'person stands' : 'people stand'} out. Tap anyone to see their open tasks.`}
         </p>
       </section>
@@ -138,7 +138,7 @@ export function WorkloadView({ tasks }: { tasks: Task[] }) {
           <section key={g.id ?? 'none'} className="loadGroup" aria-labelledby={`group-${g.id ?? 'none'}`}>
             <div className="loadHead">
               <h3 id={`group-${g.id ?? 'none'}`}>{g.name}</h3>
-              <span className="mono">
+              <span>
                 {g.people.length} {g.people.length === 1 ? 'person' : 'people'} · average load {fmt(g.average)}
               </span>
             </div>

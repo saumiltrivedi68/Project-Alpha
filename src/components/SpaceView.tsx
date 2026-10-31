@@ -236,7 +236,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             <a key={v.id} className="sideItem" href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined} title={v.label}>
               <Icon name={v.icon} size={18} />
               <span className="sideText">{v.label}</span>
-              {v.id === 'event-day' && countdownText ? <span className="mono sideEnd">{countdownText}</span> : <span className="sideEnd">{badge(v.id)}</span>}
+              {v.id === 'event-day' && countdownText ? <span className="sideMeta sideEnd">{countdownText}</span> : <span className="sideEnd">{badge(v.id)}</span>}
             </a>
           ))}
         </div>
@@ -268,7 +268,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             <span className="eyebrow">
               <span>{space.name}</span>
               {countdownText && (
-                <a className="phoneOnly mono" href="#event-day" aria-label={`Event day: ${countdownText.replace('T−', 'T minus ')}`}>
+                <a className="phoneOnly" href="#event-day" aria-label={`Event day: ${countdownText.replace('T−', 'T minus ')}`}>
                   · {countdownText}
                 </a>
               )}

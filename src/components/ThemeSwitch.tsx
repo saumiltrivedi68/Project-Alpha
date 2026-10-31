@@ -22,7 +22,7 @@ export function ThemeSwitch({ compact = false, className = 'sideItem' }: { compa
       <button type="button" className={className} onClick={() => pick(next)} title={label} aria-label={label}>
         <Icon name="theme" />
         <span className="sideText">Theme</span>
-        <span className="sideText sideEnd mono">{THEME_LABEL[choice]}</span>
+        <span className="sideText sideEnd sideMeta">{THEME_LABEL[choice]}</span>
       </button>
     );
   }
