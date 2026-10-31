@@ -690,7 +690,8 @@ textarea:focus-visible {
   gap: var(--s2);
   margin-left: auto;
 }
-.phoneOnly {
+.phoneOnly,
+.phoneOnlyText {
   display: none;
 }
 .demoBar {
@@ -884,8 +885,12 @@ textarea:focus-visible {
   .pageActions {
     gap: 0;
   }
+  .phoneOnlyText {
+    display: inline;
+  }
   .pageActions .button {
-    width: 40px;
+    width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
     margin-inline: var(--s1);
   }
@@ -3885,6 +3890,11 @@ input[type='date'] {
   border-color: transparent;
   background: var(--hover);
   color: var(--muted);
+}
+@media (pointer: coarse), (max-width: 1023px) {
+  .runButtons .button.secondary {
+    min-height: var(--tap);
+  }
 }
 .runButtons .button.secondary:hover {
   color: var(--text);

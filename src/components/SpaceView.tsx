@@ -267,11 +267,8 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
           <div className="pageTitle">
             <span className="eyebrow">
               <span>{space.name}</span>
-              {countdownText && (
-                <a className="phoneOnly" href="#event-day" aria-label={`Event day: ${countdownText.replace('T−', 'T minus ')}`}>
-                  · {countdownText}
-                </a>
-              )}
+              {/* On a phone, Event day itself is in the More menu; this is only the count. */}
+              {countdownText && <span className="phoneOnlyText">· {countdownText}</span>}
             </span>
             <h1>{VIEWS.find((v) => v.id === view)?.label}</h1>
           </div>
