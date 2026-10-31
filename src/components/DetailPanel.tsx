@@ -19,12 +19,14 @@ interface Props {
   deps: NodeDependency[];
   members: Member[];
   today: string;
+  /** Shown as a close button in the header. */
+  onClose?: () => void;
 }
 
 const RANK: Record<Health, number> = { blocked: 0, risk: 1, ok: 2 };
 const STATE: Record<TaskStatus, string> = { todo: 'To do', doing: 'Doing', done: 'Done', blocked: 'Blocked' };
 
-export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, members, today }: Props) {
+export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, members, today, onClose }: Props) {
   const { snapshot, open: openDialog } = useEdit();
   if (!node || !summary) {
     return <p className="detailEmpty">Pick a team on the tree to see its tasks, who leads it and what it waits on.</p>;
@@ -76,8 +78,15 @@ export function DetailPanel({ spaceName, node, summary, nodes, tasks, deps, memb
   return (
     <div>
       <div className="detailHead">
-        <div className="crumbs">{[spaceName, ...above.map((p) => p.name)].join(' / ')} /</div>
-        <h2>{node.name}</h2>
+        <div className="crumbs">
+          <span>{[spaceName, ...above.map((p) => p.name)].join(' / ')}</span>
+          {onClose && (
+            <button type="button" className="iconButton" onClick={onClose} aria-label="Close details" title="Close (Esc)">
+              <Icon name="close" size={18} />
+            </button>
+          )}
+        </div>
+        <h2 tabIndex={-1}>{node.name}</h2>
         <div className="detailWho">
           <StatusMark health={summary.health} />
           <span>

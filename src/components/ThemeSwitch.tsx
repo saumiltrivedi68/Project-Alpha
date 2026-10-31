@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { applyTheme, readTheme, THEME_LABEL, type ThemeChoice } from '@/lib/theme';
 import { Icon } from './Icon';
 
-const ORDER: ThemeChoice[] = ['system', 'dark', 'light'];
+const ORDER: ThemeChoice[] = ['light', 'dark', 'system'];
 
-/** System, dark or light. `compact` is one button that steps through them, for the rail. */
-export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
-  const [choice, setChoice] = useState<ThemeChoice>('system');
+/** Light (default), dark or system. `compact` is one button that steps through them. */
+export function ThemeSwitch({ compact = false, className = 'sideItem' }: { compact?: boolean; className?: string }) {
+  const [choice, setChoice] = useState<ThemeChoice>('light');
   useEffect(() => setChoice(readTheme()), []);
   const pick = (c: ThemeChoice) => {
     applyTheme(c);
@@ -17,9 +17,12 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     const next = ORDER[(ORDER.indexOf(choice) + 1) % ORDER.length];
+    const label = `Theme: ${THEME_LABEL[choice]}. Switch to ${THEME_LABEL[next]}`;
     return (
-      <button type="button" className="themeStep" onClick={() => pick(next)} title={`Theme: ${THEME_LABEL[choice]}. Switch to ${THEME_LABEL[next]}`}>
-        <Icon name="theme" label={`Theme: ${THEME_LABEL[choice]}. Switch to ${THEME_LABEL[next]}`} />
+      <button type="button" className={className} onClick={() => pick(next)} title={label} aria-label={label}>
+        <Icon name="theme" />
+        <span className="sideText">Theme</span>
+        <span className="sideText sideEnd mono">{THEME_LABEL[choice]}</span>
       </button>
     );
   }

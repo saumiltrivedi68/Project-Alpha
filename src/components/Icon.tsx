@@ -96,6 +96,19 @@ const PATHS = {
       <path d="M2.6 16.4a4.8 4.8 0 0 1 9.6 0M13 4.4a2.8 2.8 0 0 1 0 5.4M14.6 12a4.8 4.8 0 0 1 2.8 4.4" />
     </>
   ),
+  sidebar: (
+    <>
+      <rect x="2.8" y="3.6" width="14.4" height="12.8" rx="1.6" />
+      <path d="M7.6 3.6v12.8" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M7.9 7.9a2.2 2.2 0 1 1 3.1 2c-.6.3-1 .8-1 1.5v.4" />
+      <circle cx="10" cy="14.2" r=".5" fill="currentColor" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
