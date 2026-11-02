@@ -3560,25 +3560,26 @@ input[type='date'] {
 .searchGroup ul {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 .searchGroup li + li {
-  border-top: 1px solid var(--line);
+  border-top: 0;
 }
 .searchGroup button {
   display: flex;
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  min-height: var(--tap);
+  min-height: 40px;
   padding: 8px var(--s3);
+  border-radius: var(--radius);
   text-align: left;
   color: var(--text);
 }
 .searchGroup button:hover {
-  background: var(--raised);
+  background: var(--hover);
 }
 .searchGroup .t {
   font-weight: 500;
@@ -4530,5 +4531,127 @@ input[type='date'] {
 @media (prefers-reduced-motion: reduce) {
   .sheet {
     animation: none;
+  }
+}
+
+/* ---------- due date picks in the task form ---------- */
+.dueField {
+  grid-column: 1 / -1;
+  gap: var(--s2);
+}
+.dueField > .field {
+  max-width: 260px;
+}
+.dueChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dueChip {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--muted);
+  font: 500 13px var(--sans);
+  white-space: nowrap;
+}
+.dueChip:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.dueChip.on {
+  background: var(--accent-tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.dueChip.quiet {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .dueChip {
+    min-height: 38px;
+  }
+  .dueField > .field {
+    max-width: none;
+  }
+}
+
+/* ---------- command bar and shortcuts ---------- */
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.searchGroup button:focus-visible {
+  outline: none;
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.searchGroup .commandItem {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s3);
+}
+.commandItem .ico {
+  color: var(--muted);
+}
+.commandItem .t {
+  flex: 1;
+}
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--raised);
+  font: 500 11.5px / 1 var(--mono);
+  color: var(--muted);
+}
+.keyList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.keyList div {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.keyList dt {
+  display: flex;
+  gap: 4px;
+  min-width: 96px;
+}
+.keyList dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.sideItem.newTask {
+  margin-bottom: var(--s2);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--text);
+}
+.sideItem.newTask .ico {
+  color: var(--accent);
+}
+.sideItem.newTask:hover {
+  border-color: var(--accent);
+}
+.wideOnlyFlex {
+  display: inline-flex;
+}
+@media (max-width: 1023px) {
+  .wideOnlyFlex {
+    display: none;
   }
 }

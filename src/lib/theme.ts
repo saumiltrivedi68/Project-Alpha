@@ -36,7 +36,11 @@ export function applyTheme(choice: ThemeChoice): void {
   } catch {
     // Storage blocked: the theme still applies for this visit.
   }
+  // Every theme control on the page follows, wherever the change came from.
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: choice }));
 }
+
+export const THEME_EVENT = 'sangam:theme';
 
 export function sidebarCollapsed(): boolean {
   return document.documentElement.getAttribute('data-sidebar') === 'collapsed';

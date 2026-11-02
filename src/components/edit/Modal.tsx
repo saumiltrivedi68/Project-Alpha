@@ -21,6 +21,9 @@ export function Modal({ title, eyebrow, onClose, onSubmit, footer, wide = false,
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
+    // showModal() focuses the first button (the close button), and React's autoFocus cannot reach into a
+    // dialog that was closed when it ran. A field marked data-autofocus takes the focus instead.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog?.close();
   }, []);
 

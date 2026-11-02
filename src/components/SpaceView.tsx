@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { countdownLabel } from '@/lib/format';
 import { needsAttention, rollUp } from '@/lib/health';
-import { canManagePeople, canManageStructure, visibleNodeIds } from '@/lib/permissions';
+import { assignableOwners, canCreateTask, canManagePeople, canManageStructure, visibleNodeIds } from '@/lib/permissions';
 import type { SpaceSnapshot } from '@/lib/snapshot';
 import { indexTree } from '@/lib/tree';
 import { groupsFor, unreadCount } from '@/lib/chat';
@@ -31,9 +31,9 @@ import { TasksView } from './TasksView';
 import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
 import { ThemeSwitch } from './ThemeSwitch';
-import { SearchDialog } from './SearchDialog';
+import { SearchDialog, ShortcutsDialog, type Command } from './SearchDialog';
 import { Popover } from './Popover';
-import { setSidebarCollapsed, sidebarCollapsed } from '@/lib/theme';
+import { applyTheme, setSidebarCollapsed, sidebarCollapsed } from '@/lib/theme';
 import { EventDayView, RunItemDialog } from './EventDayView';
 import { canSeeWorkload } from '@/lib/workload';
 import { csvName, download, tasksCsv } from '@/lib/csv';
@@ -114,14 +114,10 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const go = (v: View) => {
     window.location.hash = v;
   };
-  // "/" opens search, unless someone is typing.
+  // Keyboard shortcuts, read from a ref so the handler always sees the latest state. See ShortcutsDialog.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable], dialog')) return;
-      e.preventDefault();
-      setDialog({ kind: 'search' });
-    };
+    const onKey = (e: KeyboardEvent) => keys.current(e);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
@@ -162,6 +158,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     [chat.state, snapshot.me, snapshot.members, direct.unreadTotal],
   );
   const canAddTeam = canManageStructure(me, null, nodes);
+  const canAddTask = nodes.length > 0 && (assignableOwners(me, members, space).length > 0 || canCreateTask(me, null, members, space));
   const coordinator = canManagePeople(me);
   const countdown = countdownLabel(space.eventDate, today);
   const hasTeams = nodes.length > 0;
@@ -207,6 +204,47 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const exportCsv = () => download(csvName(space.name, 'tasks', today), tasksCsv(readable, snapshot.nodes, members));
   const alertLabel = alerts.unread ? `Alerts, ${alerts.unread} unread` : 'Alerts';
 
+  // A new task starts in the team in view: the picked team, then the person's own team, then the first one.
+  const newTask = () => {
+    if (!canAddTask) return;
+    const start = (view === 'tree' && selected?.id) || (me.nodeId && nodes.some((n) => n.id === me.nodeId) ? me.nodeId : null) || nodes[0].id;
+    setDialog({ kind: 'addTask', nodeId: start });
+  };
+  const commands: Command[] = [
+    ...(canAddTask ? [{ id: 'new-task', label: 'New task', icon: 'plus' as const, hint: 'C', run: newTask }] : []),
+    ...(canAddTeam ? [{ id: 'add-team', label: 'Add a team', icon: 'tree' as const, run: () => setDialog({ kind: 'addNode', parentId: null }) }] : []),
+    ...views.map((v, i) => ({ id: `go-${v.id}`, label: `Go to ${v.label}`, icon: v.icon, hint: String(i + 1), keywords: 'view open show', run: () => go(v.id) })),
+    { id: 'alerts', label: 'Alerts and activity', icon: 'bell' as const, keywords: 'notifications', run: () => setDialog({ kind: 'alerts' }) },
+    ...(hasTeams ? [{ id: 'export', label: 'Export tasks as CSV', icon: 'download' as const, keywords: 'spreadsheet excel download', run: exportCsv }] : []),
+    ...(coordinator
+      ? [
+          { id: 'people', label: 'People and roles', icon: 'people' as const, keywords: 'members invite', run: () => setDialog({ kind: 'people' }) },
+          { id: 'settings', label: 'Space settings', icon: 'settings' as const, keywords: 'visibility', run: () => setDialog({ kind: 'settings' }) },
+        ]
+      : []),
+    { id: 'theme-light', label: 'Light theme', icon: 'theme' as const, keywords: 'appearance colour', run: () => applyTheme('light') },
+    { id: 'theme-dark', label: 'Dark theme', icon: 'theme' as const, keywords: 'appearance colour night', run: () => applyTheme('dark') },
+    { id: 'sidebar', label: collapsed ? 'Expand the sidebar' : 'Collapse the sidebar', icon: 'sidebar' as const, hint: '[', run: toggleSidebar },
+    { id: 'keys', label: 'Keyboard shortcuts', icon: 'help' as const, hint: '?', run: () => setDialog({ kind: 'shortcuts' }) },
+  ];
+  keys.current = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      setDialog({ kind: 'search' });
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey || dialog || t.closest('input, textarea, select, [contenteditable], dialog')) return;
+    const digit = Number(e.key);
+    if (e.key === '/') setDialog({ kind: 'search' });
+    else if (e.key === '?') setDialog({ kind: 'shortcuts' });
+    else if (e.key.toLowerCase() === 'c' && canAddTask) newTask();
+    else if (e.key === '[') toggleSidebar();
+    else if (Number.isInteger(digit) && digit >= 1 && digit <= views.length) go(views[digit - 1].id);
+    else return;
+    e.preventDefault();
+  };
+
   return (
     <EditProvider value={edit}>
     <div className="shell">
@@ -235,7 +273,14 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
         </div>
 
         <div className="sideGroup">
-          <button type="button" className="sideItem" onClick={() => setDialog({ kind: 'search' })} title="Search ( / )">
+          {canAddTask && (
+            <button type="button" className="sideItem newTask" onClick={newTask} title="New task ( C )">
+              <Icon name="plus" size={18} />
+              <span className="sideText">New task</span>
+              <kbd aria-hidden="true">C</kbd>
+            </button>
+          )}
+          <button type="button" className="sideItem" onClick={() => setDialog({ kind: 'search' })} title="Search ( / or Ctrl K )">
             <Icon name="search" size={18} />
             <span className="sideText">Search</span>
             <kbd aria-hidden="true">/</kbd>
@@ -301,15 +346,34 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
               )}
             </button>
             {canAddTeam && hasTeams && view === 'tree' && (
-              <button type="button" className="button" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
-                <Icon name="plus" size={16} />
-                <span className="wideText">Add team</span>
+              <button type="button" className="button secondary wideOnlyFlex" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
+                <Icon name="tree" size={16} />
+                Add team
               </button>
             )}
-            {(canExport || coordinator) && (
+            {canAddTask && view !== 'chats' && view !== 'event-day' && (
+              <button type="button" className="button" onClick={newTask} title="New task ( C )">
+                <Icon name="plus" size={16} />
+                <span className="wideText">New task</span>
+              </button>
+            )}
+            {(canExport || coordinator || (canAddTeam && hasTeams && view === 'tree')) && (
             <Popover trigger={<Icon name="more" size={20} />} label="More actions">
               {(closeMenu) => (
                 <>
+                  {canAddTeam && hasTeams && view === 'tree' && (
+                    <button
+                      type="button"
+                      className="menuItem phoneOnly"
+                      onClick={() => {
+                        closeMenu();
+                        setDialog({ kind: 'addNode', parentId: null });
+                      }}
+                    >
+                      <Icon name="tree" size={18} />
+                      Add a team
+                    </button>
+                  )}
                   {canExport && (
                     <button
                       type="button"
@@ -583,8 +647,10 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     {dialog?.kind === 'people' && <PeopleDialog onClose={close} />}
     {dialog?.kind === 'alerts' && <AlertsDialog onClose={close} />}
     {dialog?.kind === 'runItem' && <RunItemDialog id={dialog.id} onClose={close} />}
+    {dialog?.kind === 'shortcuts' && <ShortcutsDialog views={views.map((v) => v.label)} canAddTask={canAddTask} onClose={close} />}
     {dialog?.kind === 'search' && (
       <SearchDialog
+        commands={commands}
         onClose={close}
         onTeam={(id) => {
           go('tree');

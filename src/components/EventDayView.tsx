@@ -148,7 +148,7 @@ export function RunItemDialog({ id, onClose }: { id: string | null; onClose: () 
     >
       <label className="field">
         <span className="label">What</span>
-        <input name="title" required maxLength={D.RUN_LIMITS.title} defaultValue={item?.title ?? ''} autoFocus={!item} placeholder="Line check for Pronite 1" />
+        <input name="title" required maxLength={D.RUN_LIMITS.title} defaultValue={item?.title ?? ''} autoFocus={!item} data-autofocus={!item || undefined} placeholder="Line check for Pronite 1" />
       </label>
       <label className="field">
         <span className="label">Where</span>
