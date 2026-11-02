@@ -7,13 +7,13 @@ import './globals.css';
 // IBM Plex, served from this app rather than a font host. SIL Open Font License, see ./fonts.
 const sans = localFont({
   src: [
-    { path: './fonts/ibm-plex-sans-condensed-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/ibm-plex-sans-condensed-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './fonts/ibm-plex-sans-condensed-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
   ],
   variable: '--font-sans',
   display: 'swap',
-  fallback: ['Arial Narrow', 'Arial', 'sans-serif'],
+  fallback: ['Helvetica Neue', 'Arial', 'sans-serif'],
 });
 
 const mono = localFont({
@@ -37,11 +37,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  colorScheme: 'dark light',
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#13171a' },
-    { media: '(prefers-color-scheme: light)', color: '#f9fafa' },
-  ],
+  colorScheme: 'light dark',
+  themeColor: '#ffffff',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

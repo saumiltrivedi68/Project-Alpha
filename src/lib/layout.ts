@@ -3,20 +3,21 @@ import type { TreeNode } from './types';
 
 /** Fixed measurements, in pixels, for the laptop tree map. */
 export const L = {
-  margin: 8,
+  /** Half a gutter, so the outermost arrows stay on the canvas. */
+  margin: 10,
   /** Column pitch: one team box plus the gutter after it. */
-  colW: 170,
-  gutter: 16,
-  teamH: 108,
+  colW: 180,
+  gutter: 20,
+  teamH: 124,
   /** Where the sub-teams start, measured in from the column's left edge. */
-  kidInset: 12,
+  kidInset: 14,
   indent: 12,
   kidH: 60,
   kidPitch: 66,
-  kidTop: 10,
+  kidTop: 14,
   /** First "waits on" lane, below the deepest column. */
-  laneTop: 18,
-  lanePitch: 24,
+  laneTop: 28,
+  lanePitch: 26,
   bottomPad: 16,
 } as const;
 

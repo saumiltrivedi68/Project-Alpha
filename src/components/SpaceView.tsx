@@ -31,6 +31,8 @@ import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
 import { ThemeSwitch } from './ThemeSwitch';
 import { SearchDialog } from './SearchDialog';
+import { Popover } from './Popover';
+import { setSidebarCollapsed, sidebarCollapsed } from '@/lib/theme';
 import { EventDayView, RunItemDialog } from './EventDayView';
 import { canSeeWorkload } from '@/lib/workload';
 import { csvName, download, tasksCsv } from '@/lib/csv';
@@ -42,8 +44,6 @@ interface Props {
   backHref: string;
   backLabel: string;
 }
-
-const DONE_SEGMENTS = 30;
 
 type View = 'tree' | 'my-day' | 'board' | 'chats' | 'workload' | 'event-day';
 const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' | 'load' | 'flag' }[] = [
@@ -135,8 +135,9 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   }, [roots, summaries]);
   const doneCount = tasks.filter((t) => t.status === 'done').length;
 
-  const [selectedId, setSelectedId] = useState<string | null>(() => attention[0]?.task.nodeId ?? roots[0]?.id ?? null);
-  const selected = nodes.find((n) => n.id === selectedId) ?? nodes.find((n) => n.id === roots[0]?.id) ?? null;
+  // No team is picked at first, so the tree has the whole width; picking one slides its details in.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = nodes.find((n) => n.id === selectedId) ?? null;
   const edit = useMemo(() => ({ snapshot, nodes, editor, open: setDialog, notify: setToast, chat, alerts }), [snapshot, nodes, editor, chat, alerts]);
   const chatUnread = useMemo(
     () =>
@@ -148,210 +149,277 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const coordinator = canManagePeople(me);
   const countdown = countdownLabel(space.eventDate, today);
   const hasTeams = nodes.length > 0;
+  const showDetail = hasTeams && view === 'tree' && selected !== null;
 
-  // On a narrow screen the details sit below the list, so bring them into view.
+  // Move focus to the details when a team is picked, and back out with Escape.
   const detailRef = useRef<HTMLElement>(null);
   const selectNode = (id: string) => {
     setSelectedId(id);
-    if (window.matchMedia('(max-width: 1023px)').matches) {
-      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
-    }
+    requestAnimationFrame(() => detailRef.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }));
   };
+  useEffect(() => {
+    if (!showDetail) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || dialog || document.querySelector('.popPanel')) return;
+      setSelectedId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showDetail, dialog]);
+
+  // The laptop sidebar can shrink to icons; the choice is applied before paint (see theme.ts).
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(sidebarCollapsed()), []);
+  const toggleSidebar = () => {
+    setSidebarCollapsed(!collapsed);
+    setCollapsed(!collapsed);
+  };
+
+  const countdownText = countdown?.replace('T-', 'T−');
+  const badge = (v: View) => {
+    if (v === 'my-day' && dayCount > 0) return <span className="badge">{dayCount}</span>;
+    if (v === 'board' && boardCount > 0) return <span className="badge">{boardCount}</span>;
+    if (v === 'chats' && chatUnread > 0)
+      return (
+        <span className="badge strong" aria-label={`${chatUnread} unread`}>
+          {chatUnread}
+        </span>
+      );
+    return null;
+  };
+  const canExport = hasTeams && (view === 'tree' || view === 'board' || view === 'my-day');
+  const exportCsv = () => download(csvName(space.name, 'tasks', today), tasksCsv(readable, snapshot.nodes, members));
+  const alertLabel = alerts.unread ? `Alerts, ${alerts.unread} unread` : 'Alerts';
 
   return (
     <EditProvider value={edit}>
     <div className="shell">
-      <nav className="rail" aria-label="Sangam">
-        <span className="logo" aria-hidden="true">
-          S
-        </span>
-        {views.map((v) => (
-          <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined} title={v.label}>
-            <Icon name={v.icon} label={v.label} />
-          </a>
-        ))}
-        <Link href={backHref} title={backLabel}>
-          <Icon name={snapshot.demo ? 'home' : 'spaces'} label={backLabel} />
-        </Link>
-        <ThemeSwitch compact />
-        <span className="avatar" title={`${me.name}, ${me.role.replace('_', '-')}`}>
-          {initials(me.name)}
-        </span>
+      <nav className="side" aria-label="Sangam">
+        <div className="sideTop">
+          <Link href={backHref} className="sideBrand" title={backLabel}>
+            <span className="logo" aria-hidden="true">
+              S
+            </span>
+            <span className="sideText">Sangam</span>
+          </Link>
+          <button
+            type="button"
+            className="iconButton sideToggle"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <Icon name="sidebar" size={18} />
+          </button>
+        </div>
+
+        <div className="sideSpace">
+          <small>{snapshot.demo ? 'Event · sample' : 'Event'}</small>
+          <b>{space.name}</b>
+        </div>
+
+        <div className="sideGroup">
+          <button type="button" className="sideItem" onClick={() => setDialog({ kind: 'search' })} title="Search ( / )">
+            <Icon name="search" size={18} />
+            <span className="sideText">Search</span>
+            <kbd aria-hidden="true">/</kbd>
+          </button>
+          <button type="button" className="sideItem" onClick={() => setDialog({ kind: 'alerts' })} aria-label={alertLabel} title="Alerts">
+            <Icon name="bell" size={18} />
+            <span className="sideText">Alerts</span>
+            {alerts.unread > 0 && <span className="badge strong sideEnd">{alerts.unread > 99 ? '99+' : alerts.unread}</span>}
+          </button>
+        </div>
+
+        <div className="sideGroup">
+          {views.map((v) => (
+            <a key={v.id} className="sideItem" href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined} title={v.label}>
+              <Icon name={v.icon} size={18} />
+              <span className="sideText">{v.label}</span>
+              {v.id === 'event-day' && countdownText ? <span className="sideMeta sideEnd">{countdownText}</span> : <span className="sideEnd">{badge(v.id)}</span>}
+            </a>
+          ))}
+        </div>
+
+        <div className="sideFoot">
+          <Link className="sideItem" href={backHref} title={backLabel}>
+            <Icon name={snapshot.demo ? 'home' : 'spaces'} size={18} />
+            <span className="sideText">{backLabel}</span>
+          </Link>
+          <ThemeSwitch compact />
+          <div className="sideUser" title={`${me.name}, ${ROLE_LABEL[me.role]}`}>
+            <span className="avatar" aria-hidden="true">
+              {initials(me.name)}
+            </span>
+            <span>
+              <b>{me.name}</b>
+              <small>{ROLE_LABEL[me.role]}</small>
+            </span>
+          </div>
+        </div>
       </nav>
 
       <div className="shellBody">
-        <header className="strip">
-          <div className="cell back">
-            <Link href={backHref} aria-label={backLabel}>
-              <Icon name="back" size={22} />
-            </Link>
+        <header className="pageHead">
+          <Link className="iconButton phoneOnly" href={backHref} aria-label={backLabel}>
+            <Icon name="back" size={20} />
+          </Link>
+          <div className="pageTitle">
+            <span className="eyebrow">
+              <span>{space.name}</span>
+              {/* On a phone, Event day itself is in the More menu; this is only the count. */}
+              {countdownText && <span className="phoneOnlyText">· {countdownText}</span>}
+            </span>
+            <h1>{VIEWS.find((v) => v.id === view)?.label}</h1>
           </div>
-          <div className="cell name">
-            <span className="label">{snapshot.demo ? 'Event · sample data' : 'Event'}</span>
-            <h1>{space.name}</h1>
-          </div>
-          {countdown && (
-            <a className="cell countdown" href="#event-day" aria-label={`Event day: ${countdown.replace('T-', 'T minus ')}`}>
-              <span className="label">Countdown</span>
-              <span className="value">{countdown.replace('T-', 'T−')}</span>
-            </a>
-          )}
-          <div className="cell bell">
-            <button type="button" className="iconButton" onClick={() => setDialog({ kind: 'search' })} aria-label="Search" title="Search ( / )">
-              <Icon name="search" size={22} />
+          <div className="pageActions">
+            <button type="button" className="iconButton phoneOnly" onClick={() => setDialog({ kind: 'search' })} aria-label="Search">
+              <Icon name="search" size={20} />
             </button>
-            <button
-              type="button"
-              className="iconButton"
-              onClick={() => setDialog({ kind: 'alerts' })}
-              aria-label={alerts.unread ? `Alerts, ${alerts.unread} unread` : 'Alerts'}
-              title="Alerts"
-            >
-              <Icon name="bell" size={22} />
+            <button type="button" className="iconButton phoneOnly" onClick={() => setDialog({ kind: 'alerts' })} aria-label={alertLabel}>
+              <Icon name="bell" size={20} />
               {alerts.unread > 0 && (
-                <span className="bellCount" aria-hidden="true">
+                <span className="badge strong" aria-hidden="true">
                   {alerts.unread > 99 ? '99+' : alerts.unread}
                 </span>
               )}
             </button>
-          </div>
-          {hasTeams && (
-            <div className="cell wideOnly">
-              <span className="label">
-                Tasks done · <span className="mono">{doneCount}/{tasks.length}</span>
-              </span>
-              <span className="doneBar" aria-hidden="true">
-                {Array.from({ length: DONE_SEGMENTS }, (_, i) => (
-                  <i key={i} className={tasks.length && i < Math.round((DONE_SEGMENTS * doneCount) / tasks.length) ? 'on' : ''} />
-                ))}
-              </span>
-            </div>
-          )}
-          {hasTeams && (
-            <div className="cell counts" aria-label="Teams by status">
-              <span className="count blocked">
-                <Shape health="blocked" />
-                <b>{counts.blocked}</b>
-                <span className="label">blocked</span>
-              </span>
-              <span className="count risk">
-                <Shape health="risk" />
-                <b>{counts.risk}</b>
-                <span className="label">at risk</span>
-              </span>
-              <span className="count ok">
-                <Shape health="ok" />
-                <b>{counts.ok}</b>
-                <span className="label">on track</span>
-              </span>
-            </div>
-          )}
-          <div className="cell wideOnly end">
-            <span className="label">Tree visible to</span>
-            <span>{space.treeVisibility === 'heads' ? 'Heads and coordinator' : 'Whole team'}</span>
+            {canAddTeam && hasTeams && view === 'tree' && (
+              <button type="button" className="button" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
+                <Icon name="plus" size={16} />
+                <span className="wideText">Add team</span>
+              </button>
+            )}
+            <Popover trigger={<Icon name="more" size={20} />} label="More actions">
+              {(closeMenu) => (
+                <>
+                  {canExport && (
+                    <button
+                      type="button"
+                      className="menuItem"
+                      onClick={() => {
+                        closeMenu();
+                        exportCsv();
+                      }}
+                    >
+                      <Icon name="download" size={18} />
+                      Export tasks as CSV
+                    </button>
+                  )}
+                  {coordinator && (
+                    <>
+                      <button
+                        type="button"
+                        className="menuItem"
+                        onClick={() => {
+                          closeMenu();
+                          setDialog({ kind: 'people' });
+                        }}
+                      >
+                        <Icon name="people" size={18} />
+                        People and roles
+                      </button>
+                      <button
+                        type="button"
+                        className="menuItem"
+                        onClick={() => {
+                          closeMenu();
+                          setDialog({ kind: 'settings' });
+                        }}
+                      >
+                        <Icon name="settings" size={18} />
+                        Space settings
+                      </button>
+                    </>
+                  )}
+                  {(canExport || coordinator) && <div className="menuSep phoneOnly" />}
+                  <a className="menuItem phoneOnly" href="#event-day" onClick={closeMenu}>
+                    <Icon name="flag" size={18} />
+                    Event day
+                  </a>
+                  <ThemeSwitch compact className="menuItem phoneOnly" />
+                  {!canExport && !coordinator && <p className="menuLabel wideOnlyBlock">Nothing else here for this view.</p>}
+                </>
+              )}
+            </Popover>
           </div>
         </header>
 
-        <div className={`work${hasTeams && view === 'tree' ? '' : ' noDetail'}`}>
+        {snapshot.demo && (
+          <div className="demoBar">
+            <span>
+              <strong>Sample data.</strong> Switch person to see what each role sees.
+            </span>
+            <label className="viewAs">
+              <span className="sr-only">Viewing as</span>
+              <select value={me.id} onChange={(e) => viewAs(e.target.value)} aria-label="Viewing as">
+                {[...members]
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} · {ROLE_LABEL[m.role]}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+        )}
+
+        <div className="work">
           <main className="main">
-            <nav className="tabs" aria-label="Views">
-              {tabViews.map((v) => (
-                <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
-                  <Icon name={v.icon} size={18} />
-                  {v.label}
-                  {v.id === 'my-day' && <span className="count">{dayCount}</span>}
-                  {v.id === 'board' && <span className="count">{boardCount}</span>}
-                  {v.id === 'chats' && chatUnread > 0 && <span className="count unread">{chatUnread}</span>}
-                </a>
-              ))}
-            </nav>
-            <div className="viewHead">
-              <h2>{VIEWS.find((v) => v.id === view)?.label}</h2>
-              {snapshot.demo && <span className="tag">Sample data</span>}
-              <div className="viewTools">
-                {canAddTeam && hasTeams && view === 'tree' && (
-                  <button type="button" className="button small" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
-                    <Icon name="plus" size={16} />
-                    Add team
-                  </button>
-                )}
-                {hasTeams && (view === 'tree' || view === 'board' || view === 'my-day') && (
-                  <button
-                    type="button"
-                    className="button small secondary"
-                    onClick={() => download(csvName(space.name, 'tasks', today), tasksCsv(readable, snapshot.nodes, members))}
-                    title="Every task you can see, as a spreadsheet"
-                  >
-                    <Icon name="download" size={16} />
-                    Export CSV
-                  </button>
-                )}
-                {coordinator && (
-                  <>
-                    <button type="button" className="button small secondary" onClick={() => setDialog({ kind: 'people' })}>
-                      <Icon name="people" size={16} />
-                      People
-                    </button>
-                    <button type="button" className="button small secondary" onClick={() => setDialog({ kind: 'settings' })}>
-                      <Icon name="settings" size={16} />
-                      Settings
-                    </button>
-                  </>
-                )}
-                {snapshot.demo && (
-                  <label className="viewAs">
-                    <span className="label">Viewing as</span>
-                    <select value={me.id} onChange={(e) => viewAs(e.target.value)}>
-                      {[...members]
-                        .sort((a, b) => a.name.localeCompare(b.name))
-                        .map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name} · {ROLE_LABEL[m.role]}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
-              </div>
-              {hasTeams && view === 'tree' && (
-                <ul className="legend" aria-label="Legend">
-                  <li>
-                    <span className="ticks">
-                      <i className="done" />
-                    </span>
-                    done
+            {view === 'tree' && !snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
+            {view === 'tree' && hasTeams && (
+              <div className="summary">
+                <div className="sumDone">
+                  <span>
+                    <b>{doneCount}</b> of <span className="mono">{tasks.length}</span> tasks done
+                  </span>
+                  <span className="progress" aria-hidden="true">
+                    <i style={{ width: `${tasks.length ? Math.round((100 * doneCount) / tasks.length) : 0}%` }} />
+                  </span>
+                </div>
+                <ul className="sumCounts" aria-label="Teams by status">
+                  <li className="count blocked">
+                    <Shape health="blocked" />
+                    <b>{counts.blocked}</b> blocked
                   </li>
-                  <li>
-                    <span className="ticks">
-                      <i />
-                    </span>
-                    open
+                  <li className="count risk">
+                    <Shape health="risk" />
+                    <b>{counts.risk}</b> at risk
                   </li>
-                  <li>
-                    <span className="ticks">
-                      <i className="overdue" />
-                    </span>
-                    overdue
+                  <li className="count ok">
+                    <Shape health="ok" />
+                    <b>{counts.ok}</b> on track
                   </li>
-                  <li>
-                    <span className="ticks">
-                      <i className="blocked" />
-                    </span>
-                    blocked
-                  </li>
-                  {deps.length > 0 && (
+                </ul>
+                <Popover trigger={<Icon name="help" size={18} />} label="How to read the map" kind="text">
+                  <h3>How to read the map</h3>
+                  <ul className="legend">
+                    <li>
+                      <span className="ticks">
+                        <i className="done" />
+                        <i />
+                      </span>
+                      One square per task: grey done, light open
+                    </li>
+                    <li>
+                      <span className="ticks">
+                        <i className="overdue" />
+                        <i className="blocked" />
+                      </span>
+                      Amber overdue, red blocked
+                    </li>
                     <li>
                       <span className="dash" />
-                      waits on
+                      Dashed line: one team waits on another
                     </li>
-                  )}
-                  <li>A team shows the worst status below it</li>
-                </ul>
-              )}
-            </div>
-
-            {view === 'tree' && !snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
+                    <li>
+                      <Shape health="blocked" />A team shows the worst status below it
+                    </li>
+                  </ul>
+                </Popover>
+              </div>
+            )}
             {view === 'my-day' && <MyDay tasks={readable} onBoard={() => go('board')} />}
             {view === 'board' && <OpenBoard tasks={readable} />}
             {view === 'chats' && <ChatView chat={chat} direct={direct} />}
@@ -367,7 +435,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                     : 'You are in this space, but the coordinator has not placed you in a team yet. Your team will appear here once they do.'}
                 </p>
                 {canAddTeam && (
-                  <div className="buttonRow" style={{ marginTop: 14 }}>
+                  <div className="buttonRow" style={{ marginTop: 16 }}>
                     <button type="button" className="button" onClick={() => setDialog({ kind: 'addNode', parentId: null })}>
                       <Icon name="plus" size={18} />
                       Add the first team
@@ -426,21 +494,34 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
             )}
           </main>
 
-          {hasTeams && view === 'tree' && (
-            <aside className="detailPane" aria-label="Details" ref={detailRef}>
+          {showDetail && (
+            <aside className="detailPane" aria-label={`Details: ${selected.name}`} ref={detailRef}>
               <DetailPanel
                 spaceName={space.name}
                 node={selected}
-                summary={selected ? (summaries.get(selected.id) ?? null) : null}
+                summary={summaries.get(selected.id) ?? null}
                 nodes={nodes}
                 tasks={tasks}
                 deps={deps}
                 members={members}
                 today={today}
+                onClose={() => setSelectedId(null)}
               />
             </aside>
           )}
         </div>
+
+        <nav className="tabbar" aria-label="Views">
+          {tabViews.map((v) => (
+            <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
+              <span className="tabIcon">
+                <Icon name={v.icon} size={22} />
+                {badge(v.id)}
+              </span>
+              {v.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </div>
     {dialog?.kind === 'addNode' && <AddNodeDialog parentId={dialog.parentId} onClose={close} />}

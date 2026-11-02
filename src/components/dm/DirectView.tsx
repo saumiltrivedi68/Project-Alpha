@@ -217,7 +217,7 @@ function People({ direct, onOpen }: { direct: DirectApi; onOpen: (id: string) =>
                 <b>{m.name}</b>
                 <small>{ROLE_LABEL[m.role]}</small>
               </span>
-              <span className="mono">{direct.keyOf(m.id) ? 'ready' : 'not turned on yet'}</span>
+              <span className="muted">{direct.keyOf(m.id) ? 'ready' : 'not turned on yet'}</span>
             </button>
           </li>
         ))}

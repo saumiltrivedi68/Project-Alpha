@@ -176,6 +176,18 @@ Forms for everything section 4 lists under Structure and Tasks, except templates
   - the template message said "34 teams" for 9 teams and 24 sub-teams;
   - finished tasks ranked above open ones in search.
 
+## UI redesign: "calm control room" (done, 31 October 2026)
+
+The owner found direction B too cramped and asked for a more professional look, taking cues from Linear and Vercel: the same information, far less noise. Branch `ui/calm-redesign`.
+
+- Type: IBM Plex Sans (normal width) replaces Plex Sans Condensed; body 15px at 1.5. Plex Mono only for numbers. Labels are sentence case, no uppercase mono.
+- Theme: light is the default. Dark and "system" are opt-in from the theme control and kept per browser (`src/lib/theme.ts`).
+- Tokens: warmer greys, softer lines, 6px and 10px radius, one deep-teal accent. Every text colour pair is at least 4.5:1 in both themes.
+- Shell: a labelled sidebar (collapsible to icons, remembered) replaces the rail and the tab bar. One page header holds the title, one primary action and a More menu (export, people, settings). The status strip became one summary line on the tree; "tree visible to" lives in Settings only. Phone: one-line header and a bottom tab bar.
+- Tree: team details slide in when a team is picked and close with Esc or the close button. Boxes are slightly larger (`L` in `src/lib/layout.ts`, tests updated) so long names fit on two lines. The legend is behind a help button.
+- Every screen, dialog and the home page restyled to match.
+- Checks: typecheck clean, 341 tests pass, build passes. All six views, home and sign-in checked at 1440 x 900 and 390 x 844, light and dark: no sideways scroll, no console errors, phone tap targets at least 44px.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.

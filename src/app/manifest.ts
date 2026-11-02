@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Who owns what, what is stuck, and what to do next, for a fest or a group project.',
     start_url: '/spaces',
     display: 'standalone',
-    background_color: '#0d1012',
-    theme_color: '#13171a',
+    background_color: '#ffffff',
+    theme_color: '#ffffff',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

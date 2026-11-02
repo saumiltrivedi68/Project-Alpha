@@ -312,7 +312,7 @@ export function EventDayView({ nodes, tasks, deps, onEdit }: { nodes: TreeNode[]
       <section className="eventTop" aria-label="Countdown">
         <div className="bigCount">
           <span className="label">{space.eventDate ? longDate(space.eventDate) : 'No event date set'}</span>
-          <b className="mono">{countdown ? countdown.replace('T-', 'T−') : left !== null && left < 0 ? `Day ${1 - left}` : '—'}</b>
+          <b>{countdown ? countdown.replace('T-', 'T−') : left !== null && left < 0 ? `Day ${1 - left}` : '—'}</b>
         </div>
         {now && (
           <div className="nowNext">
@@ -353,7 +353,7 @@ export function EventDayView({ nodes, tasks, deps, onEdit }: { nodes: TreeNode[]
                   <Shape health={h} />
                   {HEALTH_WORD[h]}
                 </span>
-                <span className="mono c">
+                <span className="c">
                   {sm?.blocked ? `${sm.blocked} blocked · ` : ''}
                   {sm?.overdue ? `${sm.overdue} overdue · ` : ''}
                   {sm?.done ?? 0}/{sm?.total ?? 0} done
@@ -392,7 +392,7 @@ export function EventDayView({ nodes, tasks, deps, onEdit }: { nodes: TreeNode[]
             ))}
             {now !== null && nowIndex === -1 && (
               <li className="nowLine" aria-label="Now">
-                <span className="mono">Now</span>
+                <span>Now</span>
               </li>
             )}
           </ol>
@@ -435,7 +435,7 @@ function RunRowWithNow({ item, now, showNow, onEdit }: { item: RunItem; now: str
     <>
       {showNow && (
         <li className="nowLine" aria-label="Now">
-          <span className="mono">Now</span>
+          <span>Now</span>
         </li>
       )}
       <RunRow item={item} now={now} onEdit={onEdit} />

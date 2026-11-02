@@ -93,7 +93,7 @@ export function TreeMap({ nodes, summaries, deps, memberName, selectedId, onSele
                     {s.done}/{s.total}
                   </span>
                 </span>
-                <Ticks mix={s.mix} max={Math.floor((box.w - 20) / 9) * 2} />
+                <Ticks mix={s.mix} max={Math.floor((box.w - 24) / 9) * 2} />
               </button>
             );
           }
