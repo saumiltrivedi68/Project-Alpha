@@ -5636,3 +5636,19 @@ kbd {
     display: none;
   }
 }
+
+/* Phones: every link and switch on the new pages is at least 44px to tap. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .landBrand,
+  .landFoot a,
+  .authFoot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+  .modeSwitch button {
+    min-width: var(--tap);
+    min-height: 40px;
+    justify-content: center;
+  }
+}

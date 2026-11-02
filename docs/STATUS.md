@@ -188,6 +188,21 @@ The owner found direction B too cramped and asked for a more professional look, 
 - Every screen, dialog and the home page restyled to match.
 - Checks: typecheck clean, 341 tests pass, build passes. All six views, home and sign-in checked at 1440 x 900 and 390 x 844, light and dark: no sideways scroll, no console errors, phone tap targets at least 44px.
 
+## Round 2: easier to work in (done, 2 November 2026)
+
+Branch `improve/round-2`, built on the redesign. All of it runs in the browser on data the app already loads; the only server change is Space settings saving two more columns the database already let the coordinator change.
+
+- **Tasks view** (`#tasks`): every task you can read. Presets (All open, Mine, Overdue, Blocked, Due this week, Done, Everything) with counts; filter by team (sub-teams included), person, open board or words; group by due date, team, person or status; export exactly what is shown. **Calendar** layout: a month of deadlines, event day marked, overdue in red, a day's tasks listed when picked. Logic in `src/lib/taskList.ts`.
+- **Quick capture:** New task in the sidebar and the page header, starting in the team in view. Keyboard: `C` new task, `/` search, `Ctrl/⌘ K` command bar, `1`–`7` views, `[` sidebar, `?` the list; shortcuts wait while typing. The search dialog doubles as a command bar (arrow keys and Enter). Due-date picks in the task form.
+- **Setup guide** (`src/lib/setup.ts`): for the coordinator on the tree, six steps that tick themselves off; it replaces the always-on invite box. Copy invite link moved to the More menu and the command bar.
+- **Space settings** now change the space's name and event date (before, only at creation). `spaces_update` already allowed the coordinator; a database test checks heads, members and outsiders cannot.
+- **Phone navigation:** Tree, My day, Tasks, Chats and a More sheet (Open board, Workload, Event day, theme, home).
+- **Front page** rebuilt around a live, inert render of the tree map from the sample data; sections on the four problems, getting started, event day and privacy (wording matches section 5 of the brief). **Sign-in, join and the spaces list** redesigned (`src/components/AuthCard.tsx`, `src/app/spaces/SpacesBody.tsx`). Loading skeleton for a space.
+- **Event day: Print a paper copy.** Print styles give a sheet with the status board, run of show, open checklists and shared numbers (two A4 pages for the sample).
+- **Fixed:** dialogs opened with focus on the close button, so typing into search did nothing (React's `autoFocus` cannot reach a closed `<dialog>`; fields marked `data-autofocus` now take focus); due dates misaligned in rows without a checklist.
+- **Checks:** typecheck clean, 369 tests pass (28 new; mutations broken on purpose were caught, one test tightened after a mutation slipped through), build passes. 42 page checks on the production build at 1440 × 900 and 390 × 844, light and dark: no sideways scroll, no console errors, phone tap targets at least 44px.
+- **Not checked here:** the spaces list, sign-in card and join card against real Supabase; they were checked through temporary preview pages that were not committed.
+
 ## Starting point, checked 30 October 2026
 
 - `npm install`: 78 packages, 0 vulnerabilities. `npm test`, `npm run typecheck`, `npm run build` all passed before any change.
