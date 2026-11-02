@@ -5475,3 +5475,164 @@ kbd {
     display: none;
   }
 }
+
+/* ---------- event day tools and the printed sheet ---------- */
+.eventTools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--s2);
+  flex: 1 1 240px;
+}
+.eventTools .hint {
+  max-width: 40ch;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.printOnly {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  :root,
+  :root[data-theme='dark'],
+  :root[data-theme='system'] {
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --raised: #ffffff;
+    --hover: #ffffff;
+    --line: #c9c9c4;
+    --line-strong: #9d9d98;
+    --text: #000000;
+    --muted: #333333;
+    --faint: #444444;
+    --accent: #0b6872;
+    --accent-tint: transparent;
+    --ok: #1b7548;
+    --risk: #7a4700;
+    --blocked: #a5260f;
+    --risk-tint: transparent;
+    --blocked-tint: transparent;
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+  .side,
+  .pageHead,
+  .demoBar,
+  .tabbar,
+  .sheet,
+  .sheetBackdrop,
+  .toast,
+  .detailPane,
+  .noPrint,
+  .previewDay,
+  .runButtons,
+  .sharePhone,
+  .contactSearch,
+  .eventPanel .panelHead .button,
+  .checkTasks .bar,
+  .iconButton,
+  nextjs-portal {
+    display: none !important;
+  }
+  .printOnly {
+    display: flex;
+  }
+  .printHead {
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    border-bottom: 2px solid #000;
+  }
+  .printHead b {
+    font-size: 16pt;
+  }
+  .printHead span {
+    font-size: 9.5pt;
+    color: #333;
+  }
+  .shell,
+  :root[data-sidebar='collapsed'] .shell {
+    display: block;
+  }
+  .main {
+    padding: 0 !important;
+    gap: 12px;
+  }
+  .eventDay {
+    gap: 12px;
+  }
+  .panel,
+  .bigCount,
+  .nowNext,
+  .statusBoard li {
+    box-shadow: none !important;
+    border-radius: 4px;
+  }
+  .statusBoard li {
+    border-top-width: 3px;
+  }
+  .statusBoard li.ok {
+    border-top-color: var(--ok);
+  }
+  .statusBoard li.risk {
+    border-top-color: var(--risk);
+  }
+  .statusBoard li.blocked {
+    border-top-color: var(--blocked);
+  }
+  .statusBoard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .runRow,
+  .statusBoard li,
+  .contacts li,
+  .checkTasks li {
+    break-inside: avoid;
+  }
+  .eventPanel {
+    break-inside: auto;
+  }
+  .panelHead {
+    break-after: avoid;
+  }
+  .contacts a.button {
+    border: 0;
+    padding: 0;
+    min-height: 0;
+    color: #000;
+  }
+  .bigCount b {
+    font-size: 28pt;
+  }
+  .bigCount {
+    padding: 8px 12px;
+  }
+  .runRow {
+    padding: 6px 12px;
+    gap: 10px;
+  }
+  .runRow .state {
+    flex-direction: row;
+  }
+  .contacts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  .contacts li {
+    padding-block: 4px;
+  }
+  /* On paper, only the numbers people chose to share. */
+  .contacts li:has(.noPhone) {
+    display: none;
+  }
+}
