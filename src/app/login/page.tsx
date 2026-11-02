@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PageTop } from '@/components/PageTop';
+import { AuthCard } from '@/components/AuthCard';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@/lib/safeNext';
 import { supabaseEnv } from '@/lib/supabase/env';
@@ -14,16 +14,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   if (!supabaseEnv()) {
     return (
-      <main className="page">
-        <PageTop />
-        <h1>Sign in</h1>
-        <p className="lede">Sign-in is not switched on yet because no Supabase project is connected.</p>
-        <div className="buttonRow">
-          <Link className="button" href="/demo">
-            Open the demo instead
-          </Link>
-        </div>
-      </main>
+      <AuthCard
+        title="Sign in to Sangam"
+        lede="Sign-in is not switched on yet, because no Supabase project is connected to this copy of Sangam."
+        foot={<Link href="/">Back to the front page</Link>}
+      >
+        <Link className="button large" href="/demo">
+          Open the demo instead
+        </Link>
+      </AuthCard>
     );
   }
 
@@ -32,14 +31,22 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (data.user) redirect(next);
 
   return (
-    <main className="page">
-      <PageTop />
-      <h1>Sign in</h1>
-      <p className="lede">Use any Google account. You will come back here once Google confirms who you are.</p>
-      {params.error && <p className="errorText">Sign-in did not complete. Please try again.</p>}
-      <div className="buttonRow">
-        <GoogleButton next={next} />
-      </div>
-    </main>
+    <AuthCard
+      title="Sign in to Sangam"
+      lede="Use any Google account. Google confirms who you are and sends you straight back here."
+      foot={
+        <>
+          New to Sangam? <Link href="/demo">Look around the demo first</Link>.
+        </>
+      }
+    >
+      {params.error && (
+        <p className="formError" role="alert">
+          Sign-in did not complete. Please try again.
+        </p>
+      )}
+      <GoogleButton next={next} />
+      <p className="authSmall">Sangam only reads your name and email address from Google, to show who you are to your team.</p>
+    </AuthCard>
   );
 }
