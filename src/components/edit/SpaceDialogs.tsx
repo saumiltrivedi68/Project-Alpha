@@ -11,6 +11,8 @@ import { FormError, Modal } from './Modal';
 /** Who can see the tree, and whether members may add their own tasks. Coordinator only. */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { snapshot, editor, notify } = useEdit();
+  const [name, setName] = useState(snapshot.space.name);
+  const [eventDate, setEventDate] = useState(snapshot.space.eventDate ?? '');
   const [visibility, setVisibility] = useState<TreeVisibility>(snapshot.space.treeVisibility);
   const [selfCreate, setSelfCreate] = useState(snapshot.space.membersCanSelfCreate);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const input = parseSpaceSettings({ treeVisibility: visibility, membersCanSelfCreate: selfCreate });
+    const input = parseSpaceSettings({ name, eventDate, treeVisibility: visibility, membersCanSelfCreate: selfCreate });
     if (!input.ok) return setError(input.error);
     setBusy(true);
     const result = await editor.updateSpace(input.value);
@@ -46,6 +48,17 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </>
       }
     >
+      <div className="fieldRow">
+        <label className="field">
+          <span className="label">Name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} data-autofocus />
+        </label>
+        <label className="field">
+          <span className="label">Event date</span>
+          <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+          <span className="hint">The countdown, the calendar and event day count to this date. Leave it empty if it is not fixed yet.</span>
+        </label>
+      </div>
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="label" style={{ marginBottom: 6 }}>
           Who can see the whole tree

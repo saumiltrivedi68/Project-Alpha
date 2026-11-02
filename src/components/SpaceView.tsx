@@ -18,7 +18,8 @@ import { AddNodeDialog, EditNodeDialog } from './edit/NodeDialog';
 import { PeopleDialog, SettingsDialog } from './edit/SpaceDialogs';
 import { TaskDialog } from './edit/TaskDialog';
 import { Icon } from './Icon';
-import { InviteBox } from './InviteBox';
+import { SetupGuide } from './SetupGuide';
+import { setupProgress, type SetupStepId } from '@/lib/setup';
 import { Outline } from './Outline';
 import { Shape } from './StatusMark';
 import { ChatView } from './chat/ChatView';
@@ -204,6 +205,29 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const exportCsv = () => download(csvName(space.name, 'tasks', today), tasksCsv(readable, snapshot.nodes, members));
   const alertLabel = alerts.unread ? `Alerts, ${alerts.unread} unread` : 'Alerts';
 
+  // The invite link, copied for pasting into a group. The demo has no real link.
+  const copyInvite = async () => {
+    if (snapshot.demo) return setToast('The sample space has no invite link. In a real space this copies it.');
+    const link = `${window.location.origin}/join/${space.inviteCode}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setToast('Invite link copied. Paste it in your team group.');
+    } catch {
+      setToast(`Copy this invite link: ${link}`);
+    }
+  };
+  const setup = useMemo(() => setupProgress({ space, nodes: snapshot.nodes, members, tasks: snapshot.tasks }), [space, snapshot.nodes, members, snapshot.tasks]);
+  const setupAction = (step: SetupStepId) => {
+    if (step === 'date') setDialog({ kind: 'settings' });
+    else if (step === 'teams') setDialog({ kind: 'addNode', parentId: null });
+    else if (step === 'heads') {
+      const team = nodes.find((n) => n.parentId === null && !n.headMemberId);
+      if (team) setDialog({ kind: 'editNode', nodeId: team.id });
+    } else if (step === 'invite') void copyInvite();
+    else if (step === 'place') setDialog({ kind: 'people' });
+    else newTask();
+  };
+
   // A new task starts in the team in view: the picked team, then the person's own team, then the first one.
   const newTask = () => {
     if (!canAddTask) return;
@@ -218,6 +242,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
     ...(hasTeams ? [{ id: 'export', label: 'Export tasks as CSV', icon: 'download' as const, keywords: 'spreadsheet excel download', run: exportCsv }] : []),
     ...(coordinator
       ? [
+          { id: 'invite', label: 'Copy invite link', icon: 'copy' as const, keywords: 'join share add people', run: () => void copyInvite() },
           { id: 'people', label: 'People and roles', icon: 'people' as const, keywords: 'members invite', run: () => setDialog({ kind: 'people' }) },
           { id: 'settings', label: 'Space settings', icon: 'settings' as const, keywords: 'visibility', run: () => setDialog({ kind: 'settings' }) },
         ]
@@ -394,6 +419,17 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                         className="menuItem"
                         onClick={() => {
                           closeMenu();
+                          void copyInvite();
+                        }}
+                      >
+                        <Icon name="copy" size={18} />
+                        Copy invite link
+                      </button>
+                      <button
+                        type="button"
+                        className="menuItem"
+                        onClick={() => {
+                          closeMenu();
                           setDialog({ kind: 'people' });
                         }}
                       >
@@ -442,7 +478,9 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
 
         <div className="work">
           <main className="main">
-            {view === 'tree' && !snapshot.demo && me.role === 'coordinator' && <InviteBox code={space.inviteCode} />}
+            {view === 'tree' && me.role === 'coordinator' && (
+              <SetupGuide spaceId={space.id} spaceName={space.name} progress={setup} onAction={setupAction} />
+            )}
             {view === 'tree' && hasTeams && (
               <div className="summary">
                 <div className="sumDone">

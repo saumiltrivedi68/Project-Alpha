@@ -1336,32 +1336,6 @@ li:first-child > .queueRow {
   padding: var(--s4) var(--s5);
   color: var(--muted);
 }
-
-/* ---------- invite and empty state ---------- */
-.invite {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3) var(--s5);
-  padding: var(--s4) var(--s5);
-}
-.invite p {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  margin-top: 2px;
-}
-.inviteRow {
-  display: flex;
-  gap: var(--s2);
-  flex: 1 1 320px;
-  min-width: 0;
-}
-.inviteRow input {
-  flex: 1;
-  min-height: 40px;
-  font: 400 13px var(--mono);
-  background: var(--panel);
-}
 .empty {
   padding: var(--s6);
   border-radius: var(--radius-lg);
@@ -4652,6 +4626,112 @@ kbd {
 }
 @media (max-width: 1023px) {
   .wideOnlyFlex {
+    display: none;
+  }
+}
+
+/* ---------- setup guide ---------- */
+.setup {
+  padding: var(--s5);
+}
+.setupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  margin-bottom: var(--s4);
+}
+.setupHead h2 {
+  font: 600 var(--fs-lg) var(--sans);
+}
+.setupHead p {
+  font-size: var(--fs-sm);
+}
+.setupHead > div {
+  flex: 1 1 260px;
+}
+.setupBar {
+  width: 160px;
+}
+.setupSteps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--s2);
+}
+.setupSteps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.setupSteps li.next {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.setupMark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  font: 600 12px var(--mono);
+  color: var(--muted);
+}
+.setupSteps li.done .setupMark {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--bg);
+}
+.setupSteps li.next .setupMark {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.setupText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.setupText b {
+  font: 600 var(--fs-sm) var(--sans);
+}
+.setupSteps li.done .setupText b {
+  color: var(--muted);
+}
+.setupText > span {
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.setupSteps .button {
+  align-self: center;
+}
+@media (max-width: 1023px) {
+  .setup {
+    padding: var(--s4);
+  }
+  .setupSteps li {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+  .setupSteps .button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .setupHead > div {
+    flex: 1 1 0;
+  }
+  .setupBar {
+    order: 3;
+    flex: 1 1 100%;
+    width: auto;
+  }
+  .setupSteps li.done {
+    padding-block: var(--s2);
+  }
+  .setupSteps li.done .setupText > span {
     display: none;
   }
 }
