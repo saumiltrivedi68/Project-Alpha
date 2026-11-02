@@ -49,7 +49,7 @@ export function AddNodeDialog({ parentId, onClose }: { parentId: string | null; 
     >
       <label className="field">
         <span className="label">Name</span>
-        <input name="name" required maxLength={LIMITS.name} autoFocus placeholder={parentId ? 'Lighting' : 'Security'} />
+        <input name="name" required maxLength={LIMITS.name} autoFocus data-autofocus placeholder={parentId ? 'Lighting' : 'Security'} />
       </label>
       <label className="field">
         <span className="label">Head</span>

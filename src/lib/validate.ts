@@ -44,6 +44,9 @@ export interface MemberInput {
 }
 
 export interface SpaceSettingsInput {
+  name: string;
+  /** YYYY-MM-DD, or null for no date yet. */
+  eventDate: string | null;
   treeVisibility: TreeVisibility;
   membersCanSelfCreate: boolean;
 }
@@ -54,7 +57,7 @@ export interface DependencyInput {
   note: string | null;
 }
 
-export const LIMITS = { name: 120, title: 200, notes: 4000, reason: 300, note: 200, item: 200, fileBytes: 10 * 1024 * 1024 } as const;
+export const LIMITS = { name: 120, spaceName: 120, title: 200, notes: 4000, reason: 300, note: 200, item: 200, fileBytes: 10 * 1024 * 1024 } as const;
 
 const ROLES: readonly Role[] = ['coordinator', 'head', 'sub_head', 'member'];
 const SIZES: readonly TaskSize[] = ['S', 'M', 'L'];
@@ -142,7 +145,12 @@ export function parseSpaceSettings(raw: unknown): Result<SpaceSettingsInput> {
   const treeVisibility = VISIBILITIES.find((v) => v === raw.treeVisibility);
   if (!treeVisibility) return fail('Pick who can see the tree.');
   if (typeof raw.membersCanSelfCreate !== 'boolean') return fail('Say whether members can add their own tasks.');
-  return ok({ treeVisibility, membersCanSelfCreate: raw.membersCanSelfCreate });
+  const name = text(raw.name);
+  if (!name) return fail('Give the space a name.');
+  if (name.length > LIMITS.spaceName) return fail(`Keep the name under ${LIMITS.spaceName} characters.`);
+  const date = text(raw.eventDate);
+  if (date && !isDate(date)) return fail('That event date did not look right.');
+  return ok({ name, eventDate: date || null, treeVisibility, membersCanSelfCreate: raw.membersCanSelfCreate });
 }
 
 export function parseDependencyInput(raw: unknown): Result<DependencyInput> {

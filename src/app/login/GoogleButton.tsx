@@ -23,10 +23,14 @@ export function GoogleButton({ next }: { next: string }) {
 
   return (
     <>
-      <button type="button" className="button" onClick={signIn} disabled={busy}>
+      <button type="button" className="button large authGoogle" onClick={signIn} disabled={busy}>
         {busy ? 'Opening Google…' : 'Continue with Google'}
       </button>
-      {failed && <p className="errorText">Could not start sign-in. Please try again.</p>}
+      {failed && (
+        <p className="formError" role="alert">
+          Could not start sign-in. Please try again.
+        </p>
+      )}
     </>
   );
 }

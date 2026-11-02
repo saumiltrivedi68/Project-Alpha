@@ -5,6 +5,7 @@ import { dueLabel } from '@/lib/format';
 import { assignableOwners, canClaim, canCreateTask, taskEditRight } from '@/lib/permissions';
 import type { Task, TaskSize, TaskStatus } from '@/lib/types';
 import { LIMITS, parseTaskInput, parseTaskStatusInput } from '@/lib/validate';
+import { dueChoices } from '@/lib/taskList';
 import { Icon } from '../Icon';
 import { useEdit } from './EditContext';
 import { memberOptions, nodeOptions, nodePath } from './labels';
@@ -60,6 +61,32 @@ function ReasonAndNotes({ status, task }: { status: TaskStatus; task: Task | nul
         <textarea name="notes" maxLength={LIMITS.notes} defaultValue={task?.notes ?? ''} placeholder="Links, contacts, what was agreed" />
       </label>
     </>
+  );
+}
+
+/** The due date, with one-tap picks underneath: today, tomorrow, next Monday, the day before the event. */
+function DueField({ initial, today, eventDate, isNew }: { initial: string; today: string; eventDate: string | null; isNew: boolean }) {
+  const [due, setDue] = useState(initial);
+  const picks = dueChoices(today, eventDate);
+  return (
+    <div className="field dueField">
+      <label className="field">
+        <span className="label">Due</span>
+        <input name="dueAt" type="date" value={due} onChange={(e) => setDue(e.target.value)} min={isNew ? today : undefined} />
+      </label>
+      <div className="dueChips" role="group" aria-label="Quick due dates">
+        {picks.map((p) => (
+          <button key={p.label} type="button" className={`dueChip${due === p.iso ? ' on' : ''}`} aria-pressed={due === p.iso} onClick={() => setDue(p.iso)}>
+            {p.label}
+          </button>
+        ))}
+        {due && (
+          <button type="button" className="dueChip quiet" onClick={() => setDue('')}>
+            No date
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -308,7 +335,7 @@ export function TaskDialog({
     >
       <label className="field">
         <span className="label">Task</span>
-        <input name="title" required maxLength={LIMITS.title} defaultValue={task?.title ?? ''} autoFocus={!task} placeholder="Book the generator for Pronite 1" />
+        <input name="title" required maxLength={LIMITS.title} defaultValue={task?.title ?? ''} autoFocus={!task} data-autofocus={!task || undefined} placeholder="Book the generator for Pronite 1" />
       </label>
       <div className="fieldRow">
         <label className="field">
@@ -335,10 +362,7 @@ export function TaskDialog({
         </label>
       </div>
       <div className="fieldRow">
-        <label className="field">
-          <span className="label">Due</span>
-          <input name="dueAt" type="date" defaultValue={task?.dueAt ?? ''} min={task ? undefined : today} />
-        </label>
+        <DueField initial={task?.dueAt ?? ''} today={today} eventDate={space.eventDate} isNew={!task} />
         <div className="field">
           <span className="label" id="size-label">
             Size

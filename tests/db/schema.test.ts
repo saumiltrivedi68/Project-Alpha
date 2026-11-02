@@ -199,6 +199,21 @@ describe('who can see the tree', () => {
     );
     expect(rows).toHaveLength(0);
   });
+
+  it('lets the coordinator rename the space and move its date, and nobody else', async () => {
+    const [before] = await as(U.C, () => q('select name, event_date from spaces where id = $1', [space]));
+    for (const u of [U.HA, U.SA, U.MA, U.X, U.OUT]) {
+      const rows = await as(u, () => q(`update spaces set name = 'Hijacked', event_date = '2030-01-01' where id = $1 returning id`, [space]));
+      expect(rows).toHaveLength(0);
+    }
+    const moved = await as(U.C, () =>
+      q(`update spaces set name = 'Renamed fest', event_date = '2026-11-20' where id = $1 returning name, event_date::text as d`, [space]),
+    );
+    expect(moved).toEqual([{ name: 'Renamed fest', d: '2026-11-20' }]);
+    const cleared = await as(U.C, () => q('update spaces set event_date = null where id = $1 returning event_date', [space]));
+    expect(cleared).toEqual([{ event_date: null }]);
+    await as(U.C, () => q('update spaces set name = $2, event_date = $3 where id = $1', [space, before.name, before.event_date]));
+  });
 });
 
 describe('structure and hierarchy', () => {

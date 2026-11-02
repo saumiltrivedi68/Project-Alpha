@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import * as D from '@/lib/eventDay';
 import { countdownLabel } from '@/lib/format';
 import { daysUntil, rollUp } from '@/lib/health';
@@ -148,7 +148,7 @@ export function RunItemDialog({ id, onClose }: { id: string | null; onClose: () 
     >
       <label className="field">
         <span className="label">What</span>
-        <input name="title" required maxLength={D.RUN_LIMITS.title} defaultValue={item?.title ?? ''} autoFocus={!item} placeholder="Line check for Pronite 1" />
+        <input name="title" required maxLength={D.RUN_LIMITS.title} defaultValue={item?.title ?? ''} autoFocus={!item} data-autofocus={!item || undefined} placeholder="Line check for Pronite 1" />
       </label>
       <label className="field">
         <span className="label">Where</span>
@@ -307,8 +307,23 @@ export function EventDayView({ nodes, tasks, deps, onEdit }: { nodes: TreeNode[]
 
   const nowIndex = now ? items.findIndex((i) => i.startsAt > now) : -1;
 
+  // Stamped when the page is printed, so a sheet on the wall says how old it is.
+  const [printedAt, setPrintedAt] = useState('');
+  useEffect(() => {
+    const stamp = () => setPrintedAt(new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }));
+    window.addEventListener('beforeprint', stamp);
+    return () => window.removeEventListener('beforeprint', stamp);
+  }, [tz]);
+
   return (
     <div className="eventDay">
+      <div className="printOnly printHead">
+        <b>{space.name}</b>
+        <span>
+          Event day sheet{space.eventDate ? ` for ${longDate(space.eventDate)}` : ''}
+          {printedAt && ` · printed ${printedAt}`}
+        </span>
+      </div>
       <section className="eventTop" aria-label="Countdown">
         <div className="bigCount">
           <span className="label">{space.eventDate ? longDate(space.eventDate) : 'No event date set'}</span>
@@ -326,6 +341,13 @@ export function EventDayView({ nodes, tasks, deps, onEdit }: { nodes: TreeNode[]
             </p>
           </div>
         )}
+        <div className="eventTools noPrint">
+          <button type="button" className="button secondary" onClick={() => window.print()}>
+            <Icon name="print" size={18} />
+            Print a paper copy
+          </button>
+          <span className="hint">The run of show, status board, checklists and contacts on paper, for when the network gives up.</span>
+        </div>
         {snapshot.demo && space.eventDate && (
           <label className="check previewDay">
             <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />

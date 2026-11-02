@@ -251,7 +251,12 @@ export async function updateSpaceAction(spaceId: string, raw: unknown): Promise<
     spaceId,
     await s.supabase
       .from('spaces')
-      .update({ tree_visibility: input.value.treeVisibility, members_can_self_create: input.value.membersCanSelfCreate })
+      .update({
+        name: input.value.name,
+        event_date: input.value.eventDate,
+        tree_visibility: input.value.treeVisibility,
+        members_can_self_create: input.value.membersCanSelfCreate,
+      })
       .eq('id', spaceId)
       .select('id'),
   );

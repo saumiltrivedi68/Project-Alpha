@@ -25,6 +25,7 @@ export type DialogState =
   | { kind: 'people' }
   | { kind: 'alerts' }
   | { kind: 'search' }
+  | { kind: 'shortcuts' }
   | { kind: 'runItem'; id: string | null }
   | null;
 

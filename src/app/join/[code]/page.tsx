@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { PageTop } from '@/components/PageTop';
+import Link from 'next/link';
+import { AuthCard } from '@/components/AuthCard';
 import { inviteCodeFrom } from '@/lib/safeNext';
 import { supabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/server';
@@ -25,17 +26,22 @@ export default async function JoinPage({
 
   // Joining is a button, not something that happens on page load, so link previews and prefetching cannot add anyone.
   return (
-    <main className="page">
-      <PageTop />
-      <h1>Join this space?</h1>
-      <p className="lede">You were invited with this link. You join as a member, and the coordinator places you in a team.</p>
-      {error && <p className="errorText">That invite link did not work. Ask for a new one.</p>}
-      <form action={confirmJoinAction} className="buttonRow">
+    <AuthCard
+      title="Join this space?"
+      lede="You were invited with this link. You join as a member, and the coordinator places you in a team."
+      foot={<Link href="/spaces">Not now, take me to my spaces</Link>}
+    >
+      {error && (
+        <p className="formError" role="alert">
+          That invite link did not work. Ask for a new one.
+        </p>
+      )}
+      <form action={confirmJoinAction}>
         <input type="hidden" name="code" value={code} />
-        <button type="submit" className="button">
-          Join
+        <button type="submit" className="button large authGoogle">
+          Join the space
         </button>
       </form>
-    </main>
+    </AuthCard>
   );
 }

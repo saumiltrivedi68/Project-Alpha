@@ -50,7 +50,9 @@ function Row({ task, action }: { task: Task; action?: React.ReactNode }) {
             {task.status === 'blocked' && task.blockedReason ? <span className="errorText"> · {task.blockedReason}</span> : null}
           </span>
         </span>
-        <TaskExtras taskId={task.id} />
+        <span className="extrasCell">
+          <TaskExtras taskId={task.id} />
+        </span>
         <span className={`due${late ? ' late' : ''}`} aria-label={dueLabel(task.dueAt, snapshot.today)}>
           {dueShort(task.dueAt, snapshot.today)}
         </span>

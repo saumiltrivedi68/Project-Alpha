@@ -3,7 +3,7 @@ import { demoSnapshot } from './demo';
 import * as E from './edits';
 import { canChangeNode, canEditNode, moveTargets, reportingCandidates, visibleNodeIds } from './permissions';
 import type { SpaceSnapshot } from './snapshot';
-import { parseNodeInput, parseTaskInput, parseTaskStatusInput, type TaskInput } from './validate';
+import { parseNodeInput, parseSpaceSettings, parseTaskInput, parseTaskStatusInput, type TaskInput } from './validate';
 
 const TODAY = '2026-10-30';
 const base = demoSnapshot(TODAY);
@@ -76,6 +76,19 @@ describe('form checks', () => {
     expect(parseNodeInput({ name: '   ' }).ok).toBe(false);
     expect(parseNodeInput({ name: 'x'.repeat(121) }).ok).toBe(false);
     expect(parseNodeInput({ name: 'Ok', parentId: "a'; drop" }).ok).toBe(false);
+  });
+
+  it('checks the space name and event date in settings', () => {
+    const base = { treeVisibility: 'heads', membersCanSelfCreate: true };
+    expect(parseSpaceSettings({ ...base, name: "  Antaragni '26 ", eventDate: '2026-11-20' })).toEqual({
+      ok: true,
+      value: { ...base, name: "Antaragni '26", eventDate: '2026-11-20' },
+    });
+    expect(parseSpaceSettings({ ...base, name: 'Fest', eventDate: '' })).toMatchObject({ ok: true, value: { eventDate: null } });
+    expect(parseSpaceSettings({ ...base, name: ' ', eventDate: '' }).ok).toBe(false);
+    expect(parseSpaceSettings({ ...base, name: 'x'.repeat(121), eventDate: '' }).ok).toBe(false);
+    expect(parseSpaceSettings({ ...base, name: 'Fest', eventDate: '2026-02-30' }).ok).toBe(false);
+    expect(parseSpaceSettings({ ...base, name: 'Fest', eventDate: "2026-11-20'; drop" }).ok).toBe(false);
   });
 
   it('needs a reason for a blocked task and drops it otherwise', () => {
@@ -185,11 +198,15 @@ describe('demo edits: tasks', () => {
 describe('demo edits: people and settings', () => {
   it('leaves people and settings to the coordinator', () => {
     expect(E.updateMember(as('tanvi'), 'pooja', { role: 'member', parentMemberId: 'tanvi', nodeId: 'stage' }).ok).toBe(false);
-    expect(E.updateSpace(as('tanvi'), { treeVisibility: 'team', membersCanSelfCreate: true }).ok).toBe(false);
-    expect(must(E.updateSpace(as('aditi'), { treeVisibility: 'team', membersCanSelfCreate: false })).space).toMatchObject({
+    const settings = { name: "Antaragni '26", eventDate: '2026-11-20', treeVisibility: 'team' as const, membersCanSelfCreate: true };
+    expect(E.updateSpace(as('tanvi'), settings).ok).toBe(false);
+    expect(must(E.updateSpace(as('aditi'), { ...settings, name: 'Antaragni 2026', membersCanSelfCreate: false })).space).toMatchObject({
+      name: 'Antaragni 2026',
+      eventDate: '2026-11-20',
       treeVisibility: 'team',
       membersCanSelfCreate: false,
     });
+    expect(must(E.updateSpace(as('aditi'), { ...settings, eventDate: null })).space.eventDate).toBeNull();
   });
 
   it('refuses a reporting loop and keeps a coordinator', () => {
