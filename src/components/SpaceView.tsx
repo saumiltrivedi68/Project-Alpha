@@ -27,6 +27,7 @@ import { AlertsDialog } from './alerts/AlertsDialog';
 import { useAlerts } from './alerts/useAlerts';
 import { useDirect } from './dm/useDirect';
 import { MyDay, OpenBoard } from './TaskViews';
+import { TasksView } from './TasksView';
 import { TreeMap } from './TreeMap';
 import { WorkloadView } from './WorkloadView';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -45,16 +46,17 @@ interface Props {
   backLabel: string;
 }
 
-type View = 'tree' | 'my-day' | 'board' | 'chats' | 'workload' | 'event-day';
-const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'board' | 'chat' | 'load' | 'flag' }[] = [
+type View = 'tree' | 'my-day' | 'tasks' | 'board' | 'chats' | 'workload' | 'event-day';
+const VIEWS: { id: View; label: string; icon: 'tree' | 'day' | 'list' | 'board' | 'chat' | 'load' | 'flag' }[] = [
   { id: 'tree', label: 'Tree map', icon: 'tree' },
   { id: 'my-day', label: 'My day', icon: 'day' },
+  { id: 'tasks', label: 'Tasks', icon: 'list' },
   { id: 'board', label: 'Open board', icon: 'board' },
   { id: 'chats', label: 'Chats', icon: 'chat' },
   { id: 'workload', label: 'Workload', icon: 'load' },
-  // Reached from the countdown and the rail, not a tab, so phones keep five tabs.
   { id: 'event-day', label: 'Event day', icon: 'flag' },
 ];
+const PHONE_TABS: View[] = ['tree', 'my-day', 'tasks', 'chats'];
 // "#chats:group:<id>" opens a chat directly; the part before the first colon picks the view.
 const viewFromHash = (hash: string): View => VIEWS.find((v) => `#${v.id}` === hash.split(':')[0])?.id ?? 'tree';
 
@@ -87,7 +89,21 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
   const [hashView, setView] = useState<View>('tree');
   // Workload is for coordinators, heads and sub-heads; anyone else who follows a link to it gets the tree.
   const views = canSeeWorkload(me) ? VIEWS : VIEWS.filter((v) => v.id !== 'workload');
-  const tabViews = views.filter((v) => v.id !== 'event-day');
+  // A phone has room for four views and a More tab; the rest live in the More sheet.
+  const tabViews = views.filter((v) => PHONE_TABS.includes(v.id));
+  const moreViews = views.filter((v) => !PHONE_TABS.includes(v.id));
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const shut = () => setMoreOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && shut();
+    window.addEventListener('hashchange', shut);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('hashchange', shut);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
   const view = views.some((v) => v.id === hashView) ? hashView : 'tree';
   useEffect(() => {
     const sync = () => setView(viewFromHash(window.location.hash));
@@ -290,6 +306,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                 <span className="wideText">Add team</span>
               </button>
             )}
+            {(canExport || coordinator) && (
             <Popover trigger={<Icon name="more" size={20} />} label="More actions">
               {(closeMenu) => (
                 <>
@@ -332,16 +349,10 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
                       </button>
                     </>
                   )}
-                  {(canExport || coordinator) && <div className="menuSep phoneOnly" />}
-                  <a className="menuItem phoneOnly" href="#event-day" onClick={closeMenu}>
-                    <Icon name="flag" size={18} />
-                    Event day
-                  </a>
-                  <ThemeSwitch compact className="menuItem phoneOnly" />
-                  {!canExport && !coordinator && <p className="menuLabel wideOnlyBlock">Nothing else here for this view.</p>}
                 </>
               )}
             </Popover>
+            )}
           </div>
         </header>
 
@@ -421,6 +432,7 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
               </div>
             )}
             {view === 'my-day' && <MyDay tasks={readable} onBoard={() => go('board')} />}
+            {view === 'tasks' && <TasksView tasks={readable} />}
             {view === 'board' && <OpenBoard tasks={readable} />}
             {view === 'chats' && <ChatView chat={chat} direct={direct} />}
             {view === 'workload' && <WorkloadView tasks={readable} />}
@@ -521,7 +533,46 @@ export function SpaceView({ snapshot: loaded, backHref, backLabel }: Props) {
               {v.label}
             </a>
           ))}
+          <button
+            type="button"
+            className={moreViews.some((v) => v.id === view) ? 'on' : undefined}
+            aria-expanded={moreOpen}
+            aria-controls="more-sheet"
+            onClick={() => setMoreOpen((o) => !o)}
+          >
+            <span className="tabIcon">
+              <Icon name="more" size={22} />
+              {boardCount > 0 && <span className="dot" aria-hidden="true" />}
+            </span>
+            More
+          </button>
         </nav>
+        {moreOpen && (
+          <>
+            <div className="sheetBackdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
+            <div className="sheet" id="more-sheet" role="dialog" aria-label="More">
+              <div className="sheetGrip" aria-hidden="true" />
+              {moreViews.map((v) => (
+                <a key={v.id} className="menuItem" href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
+                  <Icon name={v.icon} size={20} />
+                  {v.label}
+                  <span className="sideEnd">
+                    {v.id === 'event-day' && countdownText ? <span className="sideMeta">{countdownText}</span> : badge(v.id)}
+                  </span>
+                </a>
+              ))}
+              <div className="menuSep" />
+              <ThemeSwitch compact className="menuItem" />
+              <Link className="menuItem" href={backHref}>
+                <Icon name={snapshot.demo ? 'home' : 'spaces'} size={20} />
+                {backLabel}
+              </Link>
+              <p className="sheetWho">
+                Signed in as <b>{me.name}</b>, {ROLE_LABEL[me.role].toLowerCase()}
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </div>
     {dialog?.kind === 'addNode' && <AddNodeDialog parentId={dialog.parentId} onClose={close} />}
